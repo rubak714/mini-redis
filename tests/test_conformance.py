@@ -1,0 +1,84 @@
+"""Send the same random commands to this server and to the official one.
+
+Replies must match byte for byte, including error messages. Keys come from a
+tiny set, so commands constantly hit missing keys and keys of the wrong type.
+"""
+
+import random
+
+import pytest
+
+KEYS = ["a", "b", "c", "d", "e"]
+FIELDS = ["f", "g", "h"]
+VALUES = ["", "0", "7", "-3", "9223372036854775807", "-9223372036854775808", "3.5", "text", "\r\n"]
+NUMBERS = ["0", "1", "-1", "2", "-2", "5", "100", "9223372036854775807", "-9223372036854775808"]
+NUMBERS += ["9223372036854775808", "x", "", "+1", " 1", "01", "-0"]
+SECONDS = ["1000", "5000", "0", "-1", "x", "9223372036854775807"]
+ODD_COMMANDS = [
+    ["PING"], ["PING", "hi"], ["PING", "a", "b"], ["ECHO", "x"], ["ECHO"], ["SELECT", "0"],
+    ["SELECT", "x"], ["NOPE"], ["NOPE", "a", "b\r\nc"], ["GET"], ["get", "a"], ["DBSIZE"],
+    ["FLUSHALL"], ["FLUSHDB", "ASYNC"], ["FLUSHALL", "x"], ["UNSUBSCRIBE"], ["UNSUBSCRIBE", "z"],
+    ["PUBLISH", "c", "m"], ["MSET", "a", "1", "b"], ["HSET", "a", "f"],
+    ["HSET", "a", "f", "1", "g"],
+]  # fmt: skip
+UNORDERED = {"KEYS", "HGETALL"}
+
+
+def random_command(rng):
+    key, value = rng.choice(KEYS), rng.choice(VALUES)
+    field, number = rng.choice(FIELDS), rng.choice(NUMBERS)
+    some = lambda options: rng.choices(options, k=rng.randint(1, 3))  # noqa: E731
+    set_options = [[], ["NX"], ["XX"], ["GET"], ["KEEPTTL"], ["EX", rng.choice(SECONDS)]]
+    set_options += [["px", rng.choice(SECONDS)], ["EX"], ["EXAT", "99999999999"], ["bogus"]]
+    return rng.choice(
+        [
+            ["SET", key, value, *rng.choice(set_options), *rng.choice(set_options)],
+            ["SET", key, value],
+            ["GET", key],
+            ["SETNX", key, value],
+            ["SETEX", key, rng.choice(SECONDS), value],
+            ["GETDEL", key],
+            ["MGET", *some(KEYS)],
+            ["MSET", key, value, rng.choice(KEYS), rng.choice(VALUES)],
+            ["STRLEN", key],
+            ["APPEND", key, value],
+            [rng.choice(["INCR", "DECR"]), key],
+            [rng.choice(["INCRBY", "DECRBY"]), key, number],
+            ["DEL", *some(KEYS)],
+            ["EXISTS", *some(KEYS)],
+            ["TYPE", key],
+            ["KEYS", rng.choice(["*", "?", "[a-c]", "[^a]", "a*", "\\a", "", "["])],
+            [rng.choice(["EXPIRE", "PEXPIRE", "EXPIREAT", "PEXPIREAT"]), key, rng.choice(SECONDS)],
+            ["TTL", key],
+            ["PERSIST", key],
+            [rng.choice(["LPUSH", "RPUSH"]), key, *some(VALUES)],
+            [rng.choice(["LPUSH", "RPUSH"]), key, *some(VALUES)],
+            [rng.choice(["LPOP", "RPOP"]), key],
+            [rng.choice(["LPOP", "RPOP"]), key, number],
+            ["LLEN", key],
+            ["LINDEX", key, number],
+            ["LRANGE", key, number, rng.choice(NUMBERS)],
+            ["HSET", key, field, value],
+            ["HSET", key, field, value, rng.choice(FIELDS), rng.choice(VALUES)],
+            ["HGET", key, field],
+            ["HMGET", key, *some(FIELDS)],
+            ["HGETALL", key],
+            ["HLEN", key],
+            ["HEXISTS", key, field],
+            ["HDEL", key, *some(FIELDS)],
+            ["HINCRBY", key, field, number],
+            rng.choice(ODD_COMMANDS),
+        ]
+    )
+
+
+@pytest.mark.parametrize("seed", range(5))
+def test_replies_match_the_official_server(conn, real_redis, seed):
+    rng = random.Random(seed)
+    real_redis("FLUSHALL")
+    for step in range(10_000):
+        args = random_command(rng)
+        ours, theirs = conn(*args), real_redis(*args)
+        if args[0] in UNORDERED:
+            ours, theirs = sorted(ours), sorted(theirs)
+        assert ours == theirs, f"seed {seed}, step {step}: {args}"

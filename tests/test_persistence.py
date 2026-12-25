@@ -1,0 +1,227 @@
+import subprocess
+import sys
+import time
+
+import pytest
+
+from miniredis.aof import AofError, AppendOnlyFile
+from miniredis.commands import execute
+from miniredis.protocol import CommandError, encode_command
+from miniredis.server import Server
+from miniredis.store import Store
+
+
+@pytest.fixture
+def path(tmp_path):
+    return tmp_path / "data.aof"
+
+
+class Clock:
+    now = 0
+
+    def __call__(self):
+        return self.now
+
+
+class Node:
+    """A server without the network, on a clock the test controls."""
+
+    def __init__(self, path, clock):
+        self.server = Server(Store(clock), AppendOnlyFile(path))
+        self.server.aof.load(self.server.db, lambda args: execute(self.server, None, args))
+        self.server.db.log = self.server.aof.append
+
+    def __call__(self, line):
+        reply = execute(self.server, None, line.encode().split())
+        assert not isinstance(reply, CommandError), reply
+        self.server.aof.flush()
+        return reply
+
+
+def dump(connection):
+    connection("SET", "marker", "1")
+    return {
+        name: connection(*args)
+        for name, args in {
+            "string": ("GET", "s"),
+            "counter": ("GET", "n"),
+            "list": ("LRANGE", "l", "0", "-1"),
+            "hash": ("HGETALL", "h"),
+            "deleted": ("EXISTS", "gone"),
+            "size": ("DBSIZE",),
+        }.items()
+    }
+
+
+def fill(connection):
+    connection("SET", "s", b"binary \r\n\x00\xff")
+    for _ in range(5):
+        connection("INCR", "n")
+    connection("RPUSH", "l", "a", "b", "c", "d")
+    connection("LPOP", "l")
+    connection("HSET", "h", "f", "1", "g", "2")
+    connection("HDEL", "h", "f")
+    connection("SET", "gone", "x")
+    connection("DEL", "gone")
+    connection("SET", "ttl", "v", "EX", "1000")
+
+
+@pytest.mark.parametrize("fsync", ["always", "everysec", "no"])
+def test_confirmed_writes_survive_kill_9(start, path, fsync):
+    server = start("--aof", path, "--fsync", fsync)
+    connection = server.connect()
+    fill(connection)
+    before = dump(connection)
+    server.kill()
+
+    connection = start("--aof", path).connect()
+    assert dump(connection) == before
+    assert connection("TTL", "ttl") in (b":999\r\n", b":1000\r\n")
+
+
+def test_clean_shutdown(start, path):
+    server = start("--aof", path)
+    connection = server.connect()
+    fill(connection)
+    before = dump(connection)
+    assert server.terminate() == 0
+    assert "Traceback" not in server.log
+    assert dump(start("--aof", path).connect()) == before
+
+
+def test_unfinished_last_write_is_dropped(start, path):
+    whole = encode_command([b"SET", b"a", b"1"])
+    path.write_bytes(whole + encode_command([b"SET", b"b", b"2"])[:-4])
+    server = start("--aof", path)
+    connection = server.connect()
+    assert "unfinished last write" in server.log
+    assert connection("GET", "a") == b"$1\r\n1\r\n"
+    assert connection("EXISTS", "b") == b":0\r\n"
+    assert path.read_bytes() == whole
+    connection("SET", "c", "3")
+    server.kill()
+    assert start("--aof", path).connect()("GET", "c") == b"$1\r\n3\r\n"
+
+
+@pytest.mark.parametrize("damage", [b"garbage\r\n", b"\x00" * 20 + b"\r\n"])
+def test_corruption_stops_startup_and_leaves_the_file_alone(path, damage):
+    content = encode_command([b"SET", b"a", b"1"]) + damage + encode_command([b"DEL", b"a"])
+    path.write_bytes(content)
+    command = [sys.executable, "-m", "miniredis", "--port", "0", "--aof", str(path)]
+    result = subprocess.run(command, capture_output=True, text=True, timeout=10)
+    assert result.returncode == 1
+    assert "corrupt after byte 27" in result.stderr
+    assert path.read_bytes() == content
+
+
+def test_second_server_on_the_same_port_cannot_touch_the_log(start, path):
+    server = start("--aof", path)
+    path.write_bytes(b"*1\r\n$4\r\nPI")  # looks like a write in progress
+    command = [sys.executable, "-m", "miniredis", "--port", str(server.port), "--aof", str(path)]
+    result = subprocess.run(command, capture_output=True, text=True, timeout=10)
+    assert result.returncode == 1
+    assert path.read_bytes() == b"*1\r\n$4\r\nPI"
+
+
+def test_expired_counter_does_not_come_back_after_restart(path):
+    clock = Clock()
+    node = Node(path, clock)
+    node("SET hits 1 PX 1000")
+    clock.now = 500
+    node("INCR hits")
+    clock.now = 2000
+    assert Node(path, clock)("GET hits") is None
+
+
+def test_key_recreated_after_expiry_is_kept(path):
+    clock = Clock()
+    node = Node(path, clock)
+    node("SET hits 10 PX 1000")
+    clock.now = 2000
+    assert node("INCR hits") == 1
+    clock.now = 3000
+    node = Node(path, clock)
+    assert node("GET hits") == b"1"
+    assert node("TTL hits") == -1
+
+
+def test_ttl_keeps_running_while_the_server_is_down(path):
+    clock = Clock()
+    Node(path, clock)("SET k v EX 100")
+    clock.now = 40_000
+    assert Node(path, clock)("TTL k") == 60
+
+
+def test_rewrite_shrinks_the_log_and_keeps_the_data(start, path):
+    server = start("--aof", path)
+    connection = server.connect()
+    for i in range(2000):
+        connection("SET", "s", str(i))
+    fill(connection)
+    connection("RPUSH", "l", *map(str, range(2000)))
+    before, size = dump(connection), path.stat().st_size
+    assert connection("BGREWRITEAOF").startswith(b"+")
+    assert path.stat().st_size < size / 2
+    connection("INCR", "n")
+    server.kill()
+
+    connection = start("--aof", path).connect()
+    assert connection("DECR", "n") == b":5\r\n"
+    assert dump(connection) == before
+    assert connection("TTL", "ttl") in (b":999\r\n", b":1000\r\n")
+
+
+def test_rewrite_in_a_pipeline_neither_loses_nor_repeats_writes(start, path):
+    server = start("--aof", path)
+    connection = server.connect()
+    incr = encode_command([b"INCR", b"n"])
+    connection.sock.sendall(incr * 3 + encode_command([b"BGREWRITEAOF"]) + incr * 2)
+    for _ in range(6):
+        connection.read()
+    server.kill()
+    assert start("--aof", path).connect()("GET", "n") == b"$1\r\n5\r\n"
+
+
+def test_server_stops_instead_of_confirming_a_write_it_cannot_save(start, path):
+    resource = pytest.importorskip("resource")
+    server = start("--aof", path)
+    connection = server.connect()
+    resource.prlimit(server.process.pid, resource.RLIMIT_FSIZE, (10, 10))  # a "full disk"
+    assert connection("SET", "a", "1") == b""
+    assert server.process.wait(timeout=10) == 1
+
+
+def test_failed_rewrite_keeps_the_old_log(path):
+    node = Node(path, Clock())
+    node("SET a 1")
+    path.with_name(path.name + ".tmp").mkdir()
+    with pytest.raises(CommandError):
+        node.server.aof.rewrite(node.server.db)
+    node("SET b 2")
+    assert Node(path, Clock())("MGET a b") == [b"1", b"2"]
+
+
+def test_background_sync_does_not_disturb_clients(start, path):
+    server = start("--aof", path)
+    connection = server.connect()
+    connection("SET", "a", "1")
+    time.sleep(1.2)
+    assert connection("PING") == b"+PONG\r\n"
+
+
+def test_load_reports_a_command_that_fails(path):
+    path.write_bytes(encode_command([b"INCRBY", b"a", b"x"]))
+    with pytest.raises(AofError, match="cannot replay"):
+        Node(path, Clock())
+
+
+def test_log_is_rewritten_once_it_has_doubled(path, monkeypatch):
+    monkeypatch.setattr("miniredis.aof.REWRITE_MIN_SIZE", 200)
+    node = Node(path, Clock())
+    aof = node.server.aof
+    while not aof.should_rewrite():
+        node("INCR n")
+    count = node("GET n")
+    aof.rewrite(node.server.db)
+    assert not aof.should_rewrite()
+    assert Node(path, Clock())("GET n") == count
