@@ -5,6 +5,7 @@ from itertools import islice
 
 from ..protocol import (
     NULL_ARRAY,
+    OK,
     CommandError,
     parse_int,
 )
@@ -64,13 +65,33 @@ def lindex(server, client, args):
     return values[index] if -len(values) <= index < len(values) else None
 
 
+def clamp(start: int, stop: int, length: int) -> tuple[int, int]:
+    """Turn a range as Redis counts it (negative means from the end) into a Python slice."""
+    if start < 0:
+        start = max(start + length, 0)
+    if stop < 0:
+        stop += length
+    return start, max(min(stop, length - 1) + 1, start)
+
+
 @command("LRANGE", 3, 3)
 def lrange(server, client, args):
     start, stop = to_int(args[1]), to_int(args[2])
     values = server.db.get_as(deque, args[0]) or ()
-    if start < 0:
-        start = max(start + len(values), 0)
-    if stop < 0:
-        stop += len(values)
-    stop = min(stop, len(values) - 1)
-    return list(islice(values, start, stop + 1)) if start <= stop else []
+    return list(islice(values, *clamp(start, stop, len(values))))
+
+
+@command("LTRIM", 3, 3)
+def ltrim(server, client, args):
+    db, key = server.db, args[0]
+    start, stop = to_int(args[1]), to_int(args[2])
+    values = db.get_as(deque, key)
+    if values is None:
+        return OK
+    kept = deque(islice(values, *clamp(start, stop, len(values))))
+    if kept:
+        db.set(key, kept, keep_ttl=True)
+    else:
+        db.delete(key)
+    db.log(b"LTRIM", *args)
+    return OK
