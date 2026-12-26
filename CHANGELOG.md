@@ -1,0 +1,15 @@
+# Changelog
+
+## 1.1.0, 26 December 2026
+
+- Added: sets, sorted sets, transactions with `WATCH`, `RENAME`, `LTRIM`, `SPOP`. Now 80 commands.
+- Added: a live dashboard, demo data, and a tool that explains the bytes of a command.
+- Added: a crash drill, planted defects and four experiments.
+- Changed: all waiting clients are answered together. With 50 clients, `GET` went from 30,864 to 75,949 per
+  second, and `SET` with fsync before the reply from 6,296 to 36,799. A single client is a little slower.
+- Changed: `INFO` has sections and counts hits, misses and the time of every command.
+- Fixed: a key could expire in the middle of a command.
+
+## 1.0.0, 25 December 2026
+
+- First version: strings, lists, hashes, expiry, publish and subscribe, and a log that survives crashes.
