@@ -191,8 +191,10 @@ def test_rewrite_in_a_pipeline_neither_loses_nor_repeats_writes(start, path):
     assert start("--aof", path).connect()("GET", "n") == b"$1\r\n5\r\n"
 
 
+@pytest.mark.skipif(sys.platform != "linux", reason="only Linux can limit another process")
 def test_server_stops_instead_of_confirming_a_write_it_cannot_save(start, path):
-    resource = pytest.importorskip("resource")
+    import resource
+
     server = start("--aof", path)
     connection = server.connect()
     resource.prlimit(server.process.pid, resource.RLIMIT_FSIZE, (10, 10))  # a "full disk"
