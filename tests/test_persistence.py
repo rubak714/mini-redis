@@ -330,3 +330,13 @@ def test_one_fsync_is_enough_for_all_clients_that_wait(path, monkeypatch):
     replies, used = asyncio.run(scenario())
     assert replies == {b":%d\r\n" % number for number in range(1, 21)}
     assert used <= 5
+
+
+def test_random_winner_is_the_same_after_restart(path):
+    node = Node(path, Clock())
+    node("SADD tickets " + " ".join(map(str, range(100))))
+    winners = {node("SPOP tickets") for _ in range(50)}
+    assert len(winners) == 50
+    left = set(node("SMEMBERS tickets"))
+    assert set(Node(path, Clock())("SMEMBERS tickets")) == left
+    assert not winners & left

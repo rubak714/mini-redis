@@ -1,5 +1,7 @@
 """Sets: every member at most once, in no particular order."""
 
+import random
+
 from .registry import command
 
 
@@ -56,3 +58,18 @@ def combine_command(name: str, combine):
 combine_command("SINTER", set.intersection)
 combine_command("SUNION", set.union)
 combine_command("SDIFF", set.difference)
+
+
+@command("SRANDMEMBER", 1, 1)
+def srandmember(server, client, args):
+    members = server.db.get_as(set, args[0])
+    return random.choice(list(members)) if members else None
+
+
+@command("SPOP", 1, 1)
+def spop(server, client, args):
+    member = srandmember(server, client, args)
+    if member is not None:
+        # Logs SREM with the member. SPOP itself would pick another one after a restart.
+        srem(server, client, [args[0], member])
+    return member
