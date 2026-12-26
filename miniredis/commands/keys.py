@@ -5,6 +5,7 @@ from collections import deque
 from ..glob import compile_glob
 from ..protocol import (
     OK,
+    CommandError,
     Simple,
 )
 from .registry import command, syntax_error, to_deadline
@@ -27,6 +28,22 @@ def exists(server, client, args):
 def type_(server, client, args):
     names = {bytes: "string", deque: "list", dict: "hash", type(None): "none"}
     return Simple(names[type(server.db.get(args[0]))])
+
+
+@command("RENAME", 2, 2)
+def rename(server, client, args):
+    db, (old, new) = server.db, args
+    value = db.get(old)
+    if value is None:
+        raise CommandError("ERR no such key")
+    if old != new:
+        deadline = db.deadline(old)
+        db.set(new, value)
+        if deadline is not None:
+            db.expire_at(new, deadline)
+        db.delete(old)
+    db.log(b"RENAME", old, new)
+    return OK
 
 
 @command("KEYS", 1, 1)

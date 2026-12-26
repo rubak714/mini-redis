@@ -225,3 +225,32 @@ def test_log_is_rewritten_once_it_has_doubled(path, monkeypatch):
     aof.rewrite(node.server.db)
     assert not aof.should_rewrite()
     assert Node(path, Clock())("GET n") == count
+
+
+def test_renamed_key_keeps_its_deadline_after_restart(path):
+    clock = Clock()
+    node = Node(path, clock)
+    node("SET old v EX 100")
+    node("RENAME old new")
+    clock.now = 40_000
+    node = Node(path, clock)
+    assert node("TTL new") == 60
+    assert node("EXISTS old") == 0
+
+
+def test_key_that_expires_in_the_middle_of_a_rename(path):
+    """Without a frozen clock the log would say DEL old, RENAME old new, and refuse to load."""
+
+    class RunningClock(Clock):
+        def __call__(self):
+            self.now += 1
+            return self.now
+
+    for ttl in range(1, 12):
+        path.unlink(missing_ok=True)
+        clock = RunningClock()
+        node = Node(path, clock)
+        node(f"SET old v PX {ttl}")
+        execute(node.server, None, [b"RENAME", b"old", b"new"])
+        node("DBSIZE")
+        Node(path, clock)

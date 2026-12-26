@@ -68,6 +68,7 @@ def random_command(rng):
             ["HDEL", key, *some(FIELDS)],
             ["HINCRBY", key, field, number],
             ["LTRIM", key, number, rng.choice(NUMBERS)],
+            ["RENAME", key, rng.choice(KEYS)],
             rng.choice(ODD_COMMANDS),
         ]
     )
