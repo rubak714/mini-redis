@@ -1,0 +1,149 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 720" font-family="Segoe UI, Helvetica, Arial, sans-serif" role="img" aria-labelledby="t d">
+<title id="t">How mini-redis works</title><desc id="d">Clients send commands in the Redis protocol. The server parses them, runs them one at a time on data in memory, writes every change to a log file, and only then answers. Below: the six steps of one write.</desc>
+<defs><marker id="m" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#334155"/></marker><linearGradient id="am" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D97706"/><stop offset="1" stop-color="#B45309"/></linearGradient><linearGradient id="vi" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8B5CF6"/><stop offset="1" stop-color="#6D28D9"/></linearGradient><linearGradient id="pi" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EC4899"/><stop offset="1" stop-color="#BE185D"/></linearGradient><linearGradient id="bl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3B82F6"/><stop offset="1" stop-color="#1D4ED8"/></linearGradient><linearGradient id="gr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16A34A"/><stop offset="1" stop-color="#15803D"/></linearGradient><linearGradient id="te" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0F766E"/><stop offset="1" stop-color="#115E59"/></linearGradient><linearGradient id="or_" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EA580C"/><stop offset="1" stop-color="#C2410C"/></linearGradient></defs>
+<rect x="1" y="1" width="1198" height="718" rx="20" fill="#F8FAFC" stroke="#CBD5E1"/>
+<rect x="30" y="30" width="200" height="410" rx="16" fill="#ECFDF5" stroke="#10B981" stroke-width="2" stroke-dasharray="7 5"/>
+<text x="130" y="58" font-size="17" fill="#047857" font-weight="700" text-anchor="middle">CLIENTS</text>
+<text x="130" y="79" font-size="13" fill="#475569" font-weight="400" text-anchor="middle">anything that speaks Redis</text>
+<rect x="310" y="30" width="580" height="410" rx="16" fill="#F5F3FF" stroke="#8B5CF6" stroke-width="2" stroke-dasharray="7 5"/>
+<text x="600" y="58" font-size="17" fill="#6D28D9" font-weight="700" text-anchor="middle">MINI-REDIS</text>
+<text x="600" y="79" font-size="13" fill="#475569" font-weight="400" text-anchor="middle">one process, one thread, only the standard library</text>
+<rect x="970" y="30" width="200" height="410" rx="16" fill="#EFF6FF" stroke="#3B82F6" stroke-width="2" stroke-dasharray="7 5"/>
+<text x="1070" y="58" font-size="17" fill="#1D4ED8" font-weight="700" text-anchor="middle">DISK</text>
+<text x="1070" y="79" font-size="13" fill="#475569" font-weight="400" text-anchor="middle">survives kill -9</text>
+<rect x="50" y="98" width="160" height="100" rx="14" fill="url(#te)" />
+<g transform="translate(116.0 114)">
+<path d="M2 4H26V22H2zM7 10L11 13L7 16M14 17H20" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+</g>
+<text x="130.0" y="164" font-size="16" fill="#FFFFFF" font-weight="700" text-anchor="middle">redis-cli</text>
+<text x="130.0" y="184" font-size="12.5" fill="#FFFFFF" font-weight="400" text-anchor="middle">the official one</text>
+<rect x="50" y="212" width="160" height="100" rx="14" fill="url(#te)" />
+<g transform="translate(116.0 228)">
+<path d="M9 5L2 13L9 21M19 5L26 13L19 21" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+</g>
+<text x="130.0" y="278" font-size="16" fill="#FFFFFF" font-weight="700" text-anchor="middle">your program</text>
+<text x="130.0" y="298" font-size="12.5" fill="#FFFFFF" font-weight="400" text-anchor="middle">redis-py and others</text>
+<rect x="50" y="326" width="160" height="100" rx="14" fill="url(#te)" />
+<g transform="translate(116.0 342)">
+<path d="M2 22H26M6 22V13M13 22V5M20 22V10" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+</g>
+<text x="130.0" y="392" font-size="16" fill="#FFFFFF" font-weight="700" text-anchor="middle">dashboard</text>
+<text x="130.0" y="412" font-size="12.5" fill="#FFFFFF" font-weight="400" text-anchor="middle">live in the browser</text>
+<rect x="330" y="110" width="160" height="116" rx="14" fill="url(#am)" />
+<g transform="translate(396.0 126)">
+<path d="M2 6H10M14 6H26M2 13H18M22 13H26M2 20H6M10 20H26" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+</g>
+<text x="410.0" y="176" font-size="16" fill="#FFFFFF" font-weight="700" text-anchor="middle">parser</text>
+<text x="410.0" y="196" font-size="12.5" fill="#FFFFFF" font-weight="400" text-anchor="middle">collects bytes until</text>
+<text x="410.0" y="213" font-size="12.5" fill="#FFFFFF" font-weight="400" text-anchor="middle">a command is whole</text>
+<rect x="520" y="110" width="160" height="116" rx="14" fill="url(#vi)" />
+<g transform="translate(586.0 126)">
+<path d="M16 2L6 15H13L11 24L22 11H15z" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+</g>
+<text x="600.0" y="176" font-size="16" fill="#FFFFFF" font-weight="700" text-anchor="middle">commands</text>
+<text x="600.0" y="196" font-size="12.5" fill="#FFFFFF" font-weight="400" text-anchor="middle">one at a time,</text>
+<text x="600.0" y="213" font-size="12.5" fill="#FFFFFF" font-weight="400" text-anchor="middle">80 of them</text>
+<rect x="710" y="110" width="160" height="116" rx="14" fill="url(#pi)" />
+<g transform="translate(776.0 126)">
+<path d="M3 6c0 -5 22 -5 22 0V20c0 5 -22 5 -22 0zM3 6c0 5 22 5 22 0M3 13c0 5 22 5 22 0" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+</g>
+<text x="790.0" y="176" font-size="16" fill="#FFFFFF" font-weight="700" text-anchor="middle">data</text>
+<text x="790.0" y="196" font-size="12.5" fill="#FFFFFF" font-weight="400" text-anchor="middle">5 types,</text>
+<text x="790.0" y="213" font-size="12.5" fill="#FFFFFF" font-weight="400" text-anchor="middle">in memory</text>
+<rect x="520" y="300" width="160" height="116" rx="14" fill="url(#or_)" />
+<g transform="translate(586.0 316)">
+<path d="M3 5H25M3 12H25M3 19H16" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+</g>
+<text x="600.0" y="366" font-size="16" fill="#FFFFFF" font-weight="700" text-anchor="middle">waiting replies</text>
+<text x="600.0" y="386" font-size="12.5" fill="#FFFFFF" font-weight="400" text-anchor="middle">sent only after the</text>
+<text x="600.0" y="403" font-size="12.5" fill="#FFFFFF" font-weight="400" text-anchor="middle">change is saved</text>
+<rect x="710" y="300" width="160" height="116" rx="14" fill="url(#vi)" />
+<g transform="translate(776.0 316)">
+<path d="M14 2a11 11 0 1 0 .1 0M14 7V13L18 16" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+</g>
+<text x="790.0" y="366" font-size="16" fill="#FFFFFF" font-weight="700" text-anchor="middle">deadlines</text>
+<text x="790.0" y="386" font-size="12.5" fill="#FFFFFF" font-weight="400" text-anchor="middle">a sorted queue,</text>
+<text x="790.0" y="403" font-size="12.5" fill="#FFFFFF" font-weight="400" text-anchor="middle">soonest first</text>
+<rect x="990" y="110" width="160" height="116" rx="14" fill="url(#bl)" />
+<g transform="translate(1056.0 126)">
+<path d="M5 2H18L23 7V24H5zM9 11H19M9 16H19" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+</g>
+<text x="1070.0" y="176" font-size="16" fill="#FFFFFF" font-weight="700" text-anchor="middle">log file</text>
+<text x="1070.0" y="196" font-size="12.5" fill="#FFFFFF" font-weight="400" text-anchor="middle">every change, as a</text>
+<text x="1070.0" y="213" font-size="12.5" fill="#FFFFFF" font-weight="400" text-anchor="middle">normal command</text>
+<rect x="990" y="300" width="160" height="116" rx="14" fill="url(#gr)" />
+<g transform="translate(1056.0 316)">
+<path d="M4 13a10 10 0 0 1 18 -6M24 3V8H19M24 13a10 10 0 0 1 -18 6M4 23V18H9" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+</g>
+<text x="1070.0" y="366" font-size="16" fill="#FFFFFF" font-weight="700" text-anchor="middle">rewrite</text>
+<text x="1070.0" y="386" font-size="12.5" fill="#FFFFFF" font-weight="400" text-anchor="middle">the shortest log for</text>
+<text x="1070.0" y="403" font-size="12.5" fill="#FFFFFF" font-weight="400" text-anchor="middle">the same data</text>
+<path d="M232 168H322" fill="none" stroke="#334155" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m)"/>
+<text x="276" y="156" font-size="12.5" fill="#334155" font-weight="600" text-anchor="middle">RESP</text>
+<text x="276" y="188" font-size="12.5" fill="#475569" font-weight="400" text-anchor="middle">over TCP</text>
+<path d="M492 168H512" fill="none" stroke="#334155" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m)"/>
+<path d="M682 168H702" fill="none" stroke="#334155" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m)"/>
+<path d="M600 228V292" fill="none" stroke="#334155" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m)"/>
+<text x="612" y="264" font-size="12.5" fill="#334155" font-weight="600" text-anchor="start">reply</text>
+<path d="M790 298V234" fill="none" stroke="#334155" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m)"/>
+<text x="802" y="270" font-size="12.5" fill="#334155" font-weight="600" text-anchor="start">remove</text>
+<path d="M640 418V420Q640 428 650 428H918Q930 428 930 416V180Q930 168 942 168H982" fill="none" stroke="#334155" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m)"/>
+<rect x="893" y="262" width="74" height="58" rx="8" fill="#FFFFFF" stroke="#CBD5E1"/>
+<text x="930" y="280" font-size="12.5" fill="#334155" font-weight="600" text-anchor="middle">write,</text>
+<text x="930" y="296" font-size="12.5" fill="#334155" font-weight="600" text-anchor="middle">then one</text>
+<text x="930" y="312" font-size="12.5" fill="#334155" font-weight="600" text-anchor="middle">fsync</text>
+<path d="M518 358H240" fill="none" stroke="#334155" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m)"/>
+<text x="400" y="346" font-size="12.5" fill="#334155" font-weight="600" text-anchor="middle">answer</text>
+<path d="M1050 228V292" fill="none" stroke="#334155" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m)"/>
+<path d="M1090 298V234" fill="none" stroke="#334155" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m)"/>
+<rect x="30" y="464" width="1140" height="226" rx="16" fill="#FFF1F7" stroke="#EC4899" stroke-width="2"/>
+<text x="600" y="493" font-size="17" fill="#9D174D" font-weight="700" text-anchor="middle">THE WAY OF ONE WRITE</text>
+<rect x="52" y="518" width="160" height="108" rx="12" fill="#FFFFFF" stroke="#B91C1C" stroke-width="2"/>
+<circle cx="72" cy="518" r="14" fill="#B91C1C"/>
+<text x="72" y="523" font-size="14" fill="#FFFFFF" font-weight="700" text-anchor="middle">1</text>
+<text x="132" y="551" font-size="14.5" fill="#111827" font-weight="600" text-anchor="middle">Is the command</text>
+<text x="132" y="570" font-size="14.5" fill="#111827" font-weight="600" text-anchor="middle">complete?</text>
+<rect x="57" y="590" width="150" height="25" rx="12" fill="#B91C1C" />
+<text x="132" y="607" font-size="12" fill="#FFFFFF" font-weight="600" text-anchor="middle">if not: wait for more</text>
+<path d="M215 572H234" fill="none" stroke="#334155" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m)"/>
+<rect x="239" y="518" width="160" height="108" rx="12" fill="#FFFFFF" stroke="#C2410C" stroke-width="2"/>
+<circle cx="259" cy="518" r="14" fill="#C2410C"/>
+<text x="259" y="523" font-size="14" fill="#FFFFFF" font-weight="700" text-anchor="middle">2</text>
+<text x="319" y="551" font-size="14.5" fill="#111827" font-weight="600" text-anchor="middle">Is it known and</text>
+<text x="319" y="570" font-size="14.5" fill="#111827" font-weight="600" text-anchor="middle">correct?</text>
+<rect x="244" y="590" width="150" height="25" rx="12" fill="#C2410C" />
+<text x="319" y="607" font-size="12" fill="#FFFFFF" font-weight="600" text-anchor="middle">if not: an error</text>
+<path d="M402 572H421" fill="none" stroke="#334155" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m)"/>
+<rect x="426" y="518" width="160" height="108" rx="12" fill="#FFFFFF" stroke="#A16207" stroke-width="2"/>
+<circle cx="446" cy="518" r="14" fill="#A16207"/>
+<text x="446" y="523" font-size="14" fill="#FFFFFF" font-weight="700" text-anchor="middle">3</text>
+<text x="506" y="551" font-size="14.5" fill="#111827" font-weight="600" text-anchor="middle">Has the key</text>
+<text x="506" y="570" font-size="14.5" fill="#111827" font-weight="600" text-anchor="middle">expired?</text>
+<rect x="431" y="590" width="150" height="25" rx="12" fill="#A16207" />
+<text x="506" y="607" font-size="12" fill="#FFFFFF" font-weight="600" text-anchor="middle">if so: log a DEL</text>
+<path d="M589 572H608" fill="none" stroke="#334155" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m)"/>
+<rect x="613" y="518" width="160" height="108" rx="12" fill="#FFFFFF" stroke="#15803D" stroke-width="2"/>
+<circle cx="633" cy="518" r="14" fill="#15803D"/>
+<text x="633" y="523" font-size="14" fill="#FFFFFF" font-weight="700" text-anchor="middle">4</text>
+<text x="693" y="551" font-size="14.5" fill="#111827" font-weight="600" text-anchor="middle">Change the data</text>
+<text x="693" y="570" font-size="14.5" fill="#111827" font-weight="600" text-anchor="middle">in memory</text>
+<rect x="618" y="590" width="150" height="25" rx="12" fill="#15803D" />
+<text x="693" y="607" font-size="12" fill="#FFFFFF" font-weight="600" text-anchor="middle">nobody in between</text>
+<path d="M776 572H795" fill="none" stroke="#334155" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m)"/>
+<rect x="800" y="518" width="160" height="108" rx="12" fill="#FFFFFF" stroke="#0369A1" stroke-width="2"/>
+<circle cx="820" cy="518" r="14" fill="#0369A1"/>
+<text x="820" y="523" font-size="14" fill="#FFFFFF" font-weight="700" text-anchor="middle">5</text>
+<text x="880" y="551" font-size="14.5" fill="#111827" font-weight="600" text-anchor="middle">Write it to the</text>
+<text x="880" y="570" font-size="14.5" fill="#111827" font-weight="600" text-anchor="middle">log file</text>
+<rect x="805" y="590" width="150" height="25" rx="12" fill="#0369A1" />
+<text x="880" y="607" font-size="12" fill="#FFFFFF" font-weight="600" text-anchor="middle">if it fails: stop</text>
+<path d="M963 572H982" fill="none" stroke="#334155" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m)"/>
+<rect x="987" y="518" width="160" height="108" rx="12" fill="#FFFFFF" stroke="#6D28D9" stroke-width="2"/>
+<circle cx="1007" cy="518" r="14" fill="#6D28D9"/>
+<text x="1007" y="523" font-size="14" fill="#FFFFFF" font-weight="700" text-anchor="middle">6</text>
+<text x="1067" y="551" font-size="14.5" fill="#111827" font-weight="600" text-anchor="middle">Answer</text>
+<text x="1067" y="570" font-size="14.5" fill="#111827" font-weight="600" text-anchor="middle">the client</text>
+<rect x="992" y="590" width="150" height="25" rx="12" fill="#6D28D9" />
+<text x="1067" y="607" font-size="12" fill="#FFFFFF" font-weight="600" text-anchor="middle">OK means saved</text>
+<text x="600" y="663" font-size="14.5" fill="#334155" font-weight="600" text-anchor="middle">Clients that arrive together share steps 5 and 6. This made saving with fsync more than five times faster.</text>
+</svg>
