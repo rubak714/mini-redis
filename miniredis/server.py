@@ -57,6 +57,7 @@ class Server:
         self.clients: set[Client] = set()
         self.subscribers: dict[bytes, set[Client]] = {}
         self.watchers: dict[bytes, set[Client]] = {}
+        self._waiting: list[tuple[Client, bytes]] = []  # replies that wait for the log
         self._entry: list[tuple[bytes, ...]] | None = None  # changes of a running EXEC
         self.address: tuple[str, int] | None = None
         self._ids = itertools.count(1)
@@ -88,6 +89,7 @@ class Server:
                     task.cancel()
         finally:
             listener.close()
+            self._commit()
             for client in list(self.clients):
                 client.writer.close()
             if self.aof and not self._fatal:
@@ -205,6 +207,7 @@ class Server:
         except AofError as error:
             self._fail(error)
         finally:
+            self._commit()  # the client may have left without waiting for its replies
             for channel in list(client.channels):
                 self.unsubscribe(client, channel)
             self.unwatch(client)
@@ -236,11 +239,26 @@ class Server:
         except ProtocolError as error:
             replies.append(encode(CommandError(f"ERR Protocol error: {error}")))
             client.closing = True
-        # Save first, reply second: "OK" must mean the change has been written.
-        if self.aof:
-            self.aof.flush()
-        client.writer.write(b"".join(replies))
+        self._waiting.append((client, b"".join(replies)))
+        if more:
+            self._commit()
+        elif len(self._waiting) == 1:
+            # The other clients that are ready run first. Then one write to the
+            # log, and one fsync, is enough for all of them.
+            asyncio.get_running_loop().call_soon(self._commit)
         return more
+
+    def _commit(self) -> None:
+        """Save first, reply second: "OK" must mean that the change has been written."""
+        waiting, self._waiting = self._waiting, []
+        if self.aof and waiting:
+            try:
+                self.aof.flush()
+            except AofError as error:
+                self._fail(error)
+                return
+        for client, replies in waiting:
+            client.writer.write(replies)
 
     async def _sweep(self) -> None:
         while True:
@@ -263,4 +281,5 @@ class Server:
     def _fail(self, error: Exception) -> None:
         """Changes can no longer be saved, so stop instead of pretending they are."""
         self._fatal = self._fatal or error
+        self._waiting.clear()
         self.stop()
