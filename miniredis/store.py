@@ -26,7 +26,8 @@ class Store:
     """
 
     def __init__(self, clock: Callable[[], int] = wall_clock_ms):
-        self.clock = clock
+        self._clock = clock
+        self._frozen_at: int | None = None
         # Called with every change. The persistence layer hooks in here.
         self.log: Callable[..., None] = lambda *args: None
         # While the log is replayed, time must not remove keys. See aof.py.
@@ -36,12 +37,27 @@ class Store:
         self._deadlines: dict[bytes, int] = {}
         self._heap: list[tuple[int, bytes]] = []
 
+    @property
+    def now(self) -> int:
+        return self._clock() if self._frozen_at is None else self._frozen_at
+
+    def freeze(self) -> None:
+        """Let no time pass until thaw().
+
+        Otherwise a key could be alive when a command looks at it and dead when
+        the same command changes it a moment later.
+        """
+        self._frozen_at = self._clock()
+
+    def thaw(self) -> None:
+        self._frozen_at = None
+
     def __len__(self) -> int:
         return len(self._data)
 
     def get(self, key: bytes) -> Value | None:
         deadline = self._deadlines.get(key)
-        if deadline is not None and not self.loading and deadline <= self.clock():
+        if deadline is not None and not self.loading and deadline <= self.now:
             self._expire(key)
             return None
         return self._data.get(key)
@@ -86,7 +102,7 @@ class Store:
 
     def sweep(self, limit: int | None = None) -> int:
         """Remove expired keys, soonest deadline first. Return how many."""
-        now, removed = self.clock(), 0
+        now, removed = self.now, 0
         while self._heap and self._heap[0][0] <= now and removed != limit:
             deadline, key = heapq.heappop(self._heap)
             if self._deadlines.get(key) == deadline:

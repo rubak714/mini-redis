@@ -37,22 +37,30 @@ def command(name: str, min_args: int, max_args: int | None = None, *, while_subs
 
 def execute(server, client, args: list[bytes]):
     """Run one command and return its reply, or a CommandError as the reply."""
-    name = args[0].upper()
-    cmd = COMMANDS.get(name)
+    server.db.freeze()
     try:
-        if cmd is None:
-            raise unknown_command(args)
-        count = len(args) - 1
-        if count < cmd.min_args or (cmd.max_args is not None and count > cmd.max_args):
-            raise wrong_arity(name)
-        if client is not None and client.channels and not cmd.while_subscribed:
-            raise CommandError(
-                f"ERR Can't execute '{text(name).lower()}': only (P|S)SUBSCRIBE / "
-                "(P|S)UNSUBSCRIBE / PING / QUIT / RESET are allowed in this context"
-            )
-        return cmd.handler(server, client, args[1:])
+        return find(client, args).handler(server, client, args[1:])
     except CommandError as error:
         return error
+    finally:
+        server.db.thaw()
+
+
+def find(client, args: list[bytes]) -> Command:
+    """Look a command up and check everything that can be checked without running it."""
+    name = args[0].upper()
+    cmd = COMMANDS.get(name)
+    if cmd is None:
+        raise unknown_command(args)
+    count = len(args) - 1
+    if count < cmd.min_args or (cmd.max_args is not None and count > cmd.max_args):
+        raise wrong_arity(name)
+    if client is not None and client.channels and not cmd.while_subscribed:
+        raise CommandError(
+            f"ERR Can't execute '{text(name).lower()}': only (P|S)SUBSCRIBE / "
+            "(P|S)UNSUBSCRIBE / PING / QUIT / RESET are allowed in this context"
+        )
+    return cmd
 
 
 def text(raw: bytes) -> str:
@@ -83,7 +91,7 @@ def to_int(raw: bytes, error="ERR value is not an integer or out of range") -> i
 
 def to_deadline(db, raw: bytes, unit_ms: int, absolute: bool, name: str) -> int:
     """Turn any of the expiry spellings into absolute milliseconds."""
-    deadline = to_int(raw) * unit_ms + (0 if absolute else db.clock())
+    deadline = to_int(raw) * unit_ms + (0 if absolute else db.now)
     if not INT64_MIN <= deadline <= INT64_MAX:
         raise CommandError(f"ERR invalid expire time in '{name}' command")
     return deadline

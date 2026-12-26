@@ -58,7 +58,7 @@ def expire_command(name: str, unit_ms: int, absolute: bool):
         deadline = to_deadline(db, args[1], unit_ms, absolute, name.lower())
         if db.get(key) is None:
             return 0
-        if deadline <= db.clock() and not db.loading:
+        if deadline <= db.now and not db.loading:
             db.delete(key)
             db.log(b"DEL", key)
         else:
@@ -78,7 +78,7 @@ def pttl(server, client, args):
     if server.db.get(args[0]) is None:
         return -2
     deadline = server.db.deadline(args[0])
-    return -1 if deadline is None else max(deadline - server.db.clock(), 0)
+    return -1 if deadline is None else max(deadline - server.db.now, 0)
 
 
 @command("TTL", 1, 1)
