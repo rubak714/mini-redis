@@ -14,6 +14,7 @@ class Connection:
     """A bare socket that returns replies as raw bytes, so tests see the wire format."""
 
     def __init__(self, port):
+        self.port = port
         self.sock = socket.create_connection(("127.0.0.1", port), timeout=10)
         self.file = self.sock.makefile("rb")
 

@@ -7,6 +7,7 @@ tiny set, so commands constantly hit missing keys and keys of the wrong type.
 import random
 
 import pytest
+from conftest import Connection
 
 KEYS = ["a", "b", "c", "d", "e"]
 FIELDS = ["f", "g", "h"]
@@ -17,7 +18,8 @@ SCORES = ["0", "1", "-1", "2.5", "0.1", "1e20", "-1e-7", "inf", "-INF", "3", "1e
 SCORES += ["nan", "x", "", " 1", "1_0", "+7", "0x", "1e999", "-1e999"]
 SECONDS = ["1000", "5000", "0", "-1", "x", "9223372036854775807"]
 ODD_COMMANDS = [
-    ["PING"], ["PING", "hi"], ["PING", "a", "b"], ["ECHO", "x"], ["ECHO"], ["SELECT", "0"],
+    ["PING"], ["PING", "hi"], ["PING", "a", "b"], ["LPOP", "a", "1", "2"], ["FLUSHDB", "SYNC", "x"],
+    ["ECHO", "x"], ["ECHO"], ["SELECT", "0"],
     ["SELECT", "x"], ["NOPE"], ["NOPE", "a", "b\r\nc"], ["GET"], ["get", "a"], ["DBSIZE"],
     ["FLUSHALL"], ["FLUSHDB", "ASYNC"], ["FLUSHALL", "x"], ["UNSUBSCRIBE"], ["UNSUBSCRIBE", "z"],
     ["PUBLISH", "c", "m"], ["MSET", "a", "1", "b"], ["HSET", "a", "f"],
@@ -108,3 +110,29 @@ def test_replies_match_the_official_server(conn, real_redis, seed):
         if args[0] in UNORDERED:
             ours, theirs = sorted(ours), sorted(theirs)
         assert ours == theirs, f"seed {seed}, step {step}: {args}"
+
+
+TRANSACTION_COMMANDS = [["MULTI"], ["MULTI"], ["EXEC"], ["EXEC"], ["DISCARD"], ["UNWATCH"]]
+
+
+@pytest.mark.parametrize("seed", range(3))
+def test_transactions_of_two_clients_match_the_official_server(server, real_redis, seed):
+    """Two clients take turns on both servers, so they disturb each other's WATCH."""
+    rng = random.Random(seed)
+    real_redis("FLUSHALL")
+    pairs = [(server.connect(), Connection(real_redis.port)) for _ in range(2)]
+    for step in range(10_000):
+        who = rng.randrange(2)
+        if rng.random() < 0.3:
+            args = rng.choice([*TRANSACTION_COMMANDS, ["WATCH", *rng.choices(KEYS, k=2)]])
+        else:
+            args = random_command(rng)
+            if args[0] == "UNSUBSCRIBE":  # refused inside MULTI, see docs/LIMITATIONS.md
+                continue
+        ours, theirs = (connection(*args) for connection in pairs[who])
+        if args[0] in UNORDERED | {"EXEC"}:
+            ours, theirs = sorted(ours), sorted(theirs)
+        assert ours == theirs, f"seed {seed}, step {step}, client {who}: {args}"
+    for pair in pairs:
+        for connection in pair:
+            connection.close()
