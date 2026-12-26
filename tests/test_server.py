@@ -1,4 +1,5 @@
 import asyncio
+import random
 import shutil
 import socket
 import subprocess
@@ -185,3 +186,27 @@ def test_message_never_overtakes_the_answer_to_subscribe():
     first, second = asyncio.run(scenario())
     assert b"subscribe" in first and b"message" not in first
     assert b"message" in second
+
+
+def test_random_bytes_never_stop_the_server(server, conn):
+    rng = random.Random(7)
+    pieces = [b"*", b"$", b"\r\n", b"-1", b"3", b"SET", b"MULTI", b"99999999999", b"\x00", b"\n"]
+    for _ in range(300):
+        noise = b"".join(rng.choices(pieces, k=30)) + rng.randbytes(20)
+        client = server.connect()
+        client.sock.sendall(noise)
+        client.close()
+    assert conn("PING") == b"+PONG\r\n"
+    assert server.terminate() is not None
+    assert "Traceback" not in server.log
+
+
+def test_client_that_disappears_inside_a_transaction(server, conn):
+    lost = server.connect()
+    lost("WATCH", "a")
+    lost("MULTI")
+    lost("SET", "a", "1")
+    lost.close()
+    time.sleep(0.1)
+    assert conn("SET", "b", "2") == b"+OK\r\n"
+    assert conn("EXISTS", "a") == b":0\r\n"
