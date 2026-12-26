@@ -32,14 +32,6 @@ class Client:
         self.watching: set[bytes] = set()
         self.watch_broken = False
 
-    def push(self, payload: bytes) -> None:
-        """Send a published message without waiting for the subscriber."""
-        self.writer.write(payload)
-        if self.writer.transport.get_write_buffer_size() > MAX_SUBSCRIBER_BACKLOG:
-            # It reads slower than others publish. Drop it before it eats all memory.
-            logger.warning("Disconnecting client %d: too slow for its channels", self.id)
-            self.writer.transport.abort()
-
 
 def changed_keys(args: tuple[bytes, ...]) -> tuple[bytes, ...]:
     """The keys that a logged command changes."""
@@ -57,7 +49,7 @@ class Server:
         self.clients: set[Client] = set()
         self.subscribers: dict[bytes, set[Client]] = {}
         self.watchers: dict[bytes, set[Client]] = {}
-        self._waiting: list[tuple[Client, bytes]] = []  # replies that wait for the log
+        self._waiting: list[tuple[Client, bytes]] = []  # data that waits for the log
         self._entry: list[tuple[bytes, ...]] | None = None  # changes of a running EXEC
         self.address: tuple[str, int] | None = None
         self._ids = itertools.count(1)
@@ -239,14 +231,18 @@ class Server:
         except ProtocolError as error:
             replies.append(encode(CommandError(f"ERR Protocol error: {error}")))
             client.closing = True
-        self._waiting.append((client, b"".join(replies)))
+        self.send(client, b"".join(replies))
         if more:
             self._commit()
-        elif len(self._waiting) == 1:
+        return more
+
+    def send(self, client: Client, data: bytes) -> None:
+        """Send this once the changes made so far are saved."""
+        if not self._waiting:
             # The other clients that are ready run first. Then one write to the
             # log, and one fsync, is enough for all of them.
             asyncio.get_running_loop().call_soon(self._commit)
-        return more
+        self._waiting.append((client, data))
 
     def _commit(self) -> None:
         """Save first, reply second: "OK" must mean that the change has been written."""
@@ -257,8 +253,13 @@ class Server:
             except AofError as error:
                 self._fail(error)
                 return
-        for client, replies in waiting:
-            client.writer.write(replies)
+        for client, data in waiting:
+            client.writer.write(data)
+            backlog = client.writer.transport.get_write_buffer_size()
+            if client.channels and backlog > MAX_SUBSCRIBER_BACKLOG:
+                # It reads slower than others publish. Drop it before it eats all memory.
+                logger.warning("Disconnecting client %d: too slow for its channels", client.id)
+                client.writer.transport.abort()
 
     async def _sweep(self) -> None:
         while True:

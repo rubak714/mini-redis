@@ -4,15 +4,15 @@
 <text x="24" y="60" font-size="14" fill="#666666">SET with 50 clients, one command per packet</text>
 <text x="238" y="100" font-size="14" fill="#191919" text-anchor="end">not at all</text>
 <path d="M250 84h497.0q3 0 3 3v16q0 3 -3 3h-497.0z" fill="#257de0"/>
-<text x="758.0" y="100" font-size="14" fill="#191919">25,078</text>
+<text x="758.0" y="100" font-size="14" fill="#191919">61,824</text>
 <text x="238" y="134" font-size="14" fill="#191919" text-anchor="end">leave it to the system (no)</text>
-<path d="M250 118h481.8q3 0 3 3v16q0 3 -3 3h-481.8z" fill="#257de0"/>
-<text x="742.8" y="134" font-size="14" fill="#191919">24,316</text>
+<path d="M250 118h429.5q3 0 3 3v16q0 3 -3 3h-429.5z" fill="#257de0"/>
+<text x="690.5" y="134" font-size="14" fill="#191919">53,476</text>
 <text x="238" y="168" font-size="14" fill="#191919" text-anchor="end">force to disk every second</text>
-<path d="M250 152h475.1q3 0 3 3v16q0 3 -3 3h-475.1z" fill="#257de0"/>
-<text x="736.1" y="168" font-size="14" fill="#191919">23,981</text>
+<path d="M250 152h416.0q3 0 3 3v16q0 3 -3 3h-416.0z" fill="#257de0"/>
+<text x="677.0" y="168" font-size="14" fill="#191919">51,813</text>
 <text x="238" y="202" font-size="14" fill="#191919" text-anchor="end">force to disk before replying</text>
-<path d="M250 186h122.5q3 0 3 3v16q0 3 -3 3h-122.5z" fill="#257de0"/>
-<text x="383.5" y="202" font-size="14" fill="#191919">6,296</text>
+<path d="M250 186h270.9q3 0 3 3v16q0 3 -3 3h-270.9z" fill="#257de0"/>
+<text x="531.9" y="202" font-size="14" fill="#191919">33,870</text>
 <path d="M250 78V224" stroke="#CBD5E1"/>
 </svg>

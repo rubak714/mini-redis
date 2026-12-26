@@ -3,16 +3,16 @@
 <text x="24" y="36" font-size="19" font-weight="700" fill="#191919">More commands per packet, more commands per second</text>
 <text x="24" y="60" font-size="14" fill="#666666">GET with 50 clients on mini-redis</text>
 <text x="238" y="100" font-size="14" fill="#191919" text-anchor="end">1 per packet</text>
-<path d="M250 84h67.6q3 0 3 3v16q0 3 -3 3h-67.6z" fill="#257de0"/>
-<text x="328.6" y="100" font-size="14" fill="#191919">30,840</text>
+<path d="M250 84h154.1q3 0 3 3v16q0 3 -3 3h-154.1z" fill="#257de0"/>
+<text x="415.1" y="100" font-size="14" fill="#191919">76,046</text>
 <text x="238" y="134" font-size="14" fill="#191919" text-anchor="end">4 per packet</text>
-<path d="M250 118h199.5q3 0 3 3v16q0 3 -3 3h-199.5z" fill="#257de0"/>
-<text x="460.5" y="134" font-size="14" fill="#191919">88,398</text>
+<path d="M250 118h316.0q3 0 3 3v16q0 3 -3 3h-316.0z" fill="#257de0"/>
+<text x="577.0" y="134" font-size="14" fill="#191919">154,440</text>
 <text x="238" y="168" font-size="14" fill="#191919" text-anchor="end">16 per packet</text>
-<path d="M250 152h368.3q3 0 3 3v16q0 3 -3 3h-368.3z" fill="#257de0"/>
-<text x="629.3" y="168" font-size="14" fill="#191919">162,107</text>
+<path d="M250 152h440.0q3 0 3 3v16q0 3 -3 3h-440.0z" fill="#257de0"/>
+<text x="701.0" y="168" font-size="14" fill="#191919">214,477</text>
 <text x="238" y="202" font-size="14" fill="#191919" text-anchor="end">64 per packet</text>
 <path d="M250 186h497.0q3 0 3 3v16q0 3 -3 3h-497.0z" fill="#257de0"/>
-<text x="758.0" y="202" font-size="14" fill="#191919">218,281</text>
+<text x="758.0" y="202" font-size="14" fill="#191919">242,057</text>
 <path d="M250 78V224" stroke="#CBD5E1"/>
 </svg>

@@ -32,5 +32,5 @@ def publish(server, client, args):
     receivers = list(server.subscribers.get(channel, ()))
     payload = encode([b"message", channel, message])
     for receiver in receivers:
-        receiver.push(payload)
+        server.send(receiver, payload)
     return len(receivers)

@@ -1,3 +1,4 @@
+import asyncio
 import shutil
 import socket
 import subprocess
@@ -7,6 +8,7 @@ import pytest
 import redis
 
 from miniredis.protocol import encode_command
+from miniredis.server import Server
 
 
 def test_expiry_over_the_network(conn):
@@ -158,3 +160,28 @@ def test_last_replies_arrive_although_the_client_is_leaving(server, last):
     else:
         client.sock.shutdown(socket.SHUT_WR)
     assert client.file.read() == b":1\r\n:2\r\n:3\r\n" + (b"+OK\r\n" if last else b"")
+
+
+def test_message_never_overtakes_the_answer_to_subscribe():
+    """Both commands arrive together: first "you are subscribed", then the message."""
+
+    async def scenario():
+        server = Server()
+        ready = asyncio.Event()
+        running = asyncio.create_task(server.run(port=0, ready=ready.set))
+        await ready.wait()
+        listener, listening = await asyncio.open_connection(*server.address)
+        _, speaking = await asyncio.open_connection(*server.address)
+        await asyncio.sleep(0.05)
+        listening.write(encode_command([b"SUBSCRIBE", b"news"]))
+        speaking.write(encode_command([b"PUBLISH", b"news", b"hi"]))
+        async with asyncio.timeout(5):
+            first = await listener.readuntil(b":1\r\n")
+            second = await listener.readuntil(b"hi\r\n")
+        server.stop()
+        await running
+        return first, second
+
+    first, second = asyncio.run(scenario())
+    assert b"subscribe" in first and b"message" not in first
+    assert b"message" in second
