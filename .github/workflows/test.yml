@@ -1,22 +1,45 @@
 name: Tests
 
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+  pull_request:
 
 permissions:
   contents: read
 
 jobs:
   test:
-    runs-on: ubuntu-24.04 # its redis-server package is 7.0, which the replies are compared with
     strategy:
+      fail-fast: false
       matrix:
-        python: ["3.12", "3.13"]
+        include:
+          # redis-server on ubuntu-24.04 is version 7.0, which the replies are compared with.
+          - {os: ubuntu-24.04, python: "3.12"}
+          - {os: ubuntu-24.04, python: "3.13"}
+          - {os: ubuntu-24.04, python: "3.14"}
+          - {os: windows-latest, python: "3.13"}
+          - {os: macos-latest, python: "3.13"}
+    runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python }}
-      - run: sudo apt-get update && sudo apt-get install -y redis-server
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y redis-server
       - run: pip install . --group dev
       - run: ruff check . && ruff format --check .
       - run: pytest
+
+  drills:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: sudo apt-get update && sudo apt-get install -y redis-server
+      - run: pip install -e . --group dev
+      - run: python scripts/crash_drill.py --rounds 50
+      - run: python scripts/planted_defects.py
