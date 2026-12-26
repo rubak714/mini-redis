@@ -5,7 +5,7 @@ from math import isinf
 
 from ..protocol import CommandError
 from ..sortedset import SortedSet
-from .registry import command, syntax_error
+from .registry import clamp, command, syntax_error, to_int
 
 _FLOAT = re.compile(rb"[+-]?(([0-9]+\.?[0-9]*|\.[0-9]+)(e[+-]?[0-9]+)?|inf(inity)?)", re.IGNORECASE)
 
@@ -61,3 +61,30 @@ def zscore(server, client, args):
 @command("ZCARD", 1, 1)
 def zcard(server, client, args):
     return len(server.db.get_as(SortedSet, args[0]) or ())
+
+
+@command("ZRANGE", 3)
+def zrange(server, client, args):
+    options = {option.upper() for option in args[3:]}
+    if not options <= {b"REV", b"WITHSCORES"}:
+        raise syntax_error()
+    start, stop = to_int(args[1]), to_int(args[2])
+    members = server.db.get_as(SortedSet, args[0])
+    if members is None:
+        return []
+    found = members.range(*clamp(start, stop, len(members)), reverse=b"REV" in options)
+    if b"WITHSCORES" in options:
+        return [part for score, member in found for part in (member, score_text(score))]
+    return [member for _, member in found]
+
+
+@command("ZRANK", 2, 2)
+def zrank(server, client, args):
+    members = server.db.get_as(SortedSet, args[0])
+    return members.rank(args[1]) if members else None
+
+
+@command("ZREVRANK", 2, 2)
+def zrevrank(server, client, args):
+    rank = zrank(server, client, args)
+    return None if rank is None else zcard(server, client, args[:1]) - 1 - rank

@@ -83,6 +83,15 @@ def random_command(rng):
             ["ZREM", key, *some(FIELDS)],
             ["ZSCORE", key, field],
             ["ZCARD", key],
+            [
+                "ZRANGE",
+                key,
+                number,
+                rng.choice(NUMBERS),
+                *rng.choice([[], ["REV"], ["WITHSCORES"], ["x"]]),
+            ],
+            ["ZRANGE", key, "0", "-1", "rev", "withscores"],
+            [rng.choice(["ZRANK", "ZREVRANK"]), key, field],
             rng.choice(ODD_COMMANDS),
         ]
     )

@@ -102,3 +102,12 @@ def add(current: int, amount: int) -> int:
     if not INT64_MIN <= total <= INT64_MAX:
         raise CommandError("ERR increment or decrement would overflow")
     return total
+
+
+def clamp(start: int, stop: int, length: int) -> tuple[int, int]:
+    """Turn a range as Redis counts it (negative means from the end) into a Python slice."""
+    if start < 0:
+        start = max(start + length, 0)
+    if stop < 0:
+        stop += length
+    return start, max(min(stop, length - 1) + 1, start)

@@ -9,7 +9,7 @@ from ..protocol import (
     CommandError,
     parse_int,
 )
-from .registry import command, to_int
+from .registry import clamp, command, to_int
 
 
 def push_command(name: str, extend):
@@ -63,15 +63,6 @@ def lindex(server, client, args):
         return None
     index = to_int(args[1])
     return values[index] if -len(values) <= index < len(values) else None
-
-
-def clamp(start: int, stop: int, length: int) -> tuple[int, int]:
-    """Turn a range as Redis counts it (negative means from the end) into a Python slice."""
-    if start < 0:
-        start = max(start + length, 0)
-    if stop < 0:
-        stop += length
-    return start, max(min(stop, length - 1) + 1, start)
 
 
 @command("LRANGE", 3, 3)
