@@ -66,7 +66,7 @@ The comparison tests need the official `redis-server` (version 7.0, as in Ubuntu
 | --- | --- |
 | `protocol.py` | Turns bytes into commands and replies into bytes |
 | `store.py` | The data and its expiry times |
-| `commands.py` | One small function per command |
+| `commands/` | One file per type of data, one small function per command |
 | `aof.py` | Saving, replaying and compacting the log |
 | `server.py` | Connections, background work and shutdown |
 

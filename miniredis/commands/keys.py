@@ -1,0 +1,95 @@
+"""Commands that work on any key, whatever it holds."""
+
+from collections import deque
+
+from ..glob import compile_glob
+from ..protocol import (
+    OK,
+    Simple,
+)
+from .registry import command, syntax_error, to_deadline
+
+
+@command("DEL", 1)
+def del_(server, client, args):
+    removed = [key for key in args if server.db.delete(key)]
+    if removed:
+        server.db.log(b"DEL", *removed)
+    return len(removed)
+
+
+@command("EXISTS", 1)
+def exists(server, client, args):
+    return sum(server.db.get(key) is not None for key in args)
+
+
+@command("TYPE", 1, 1)
+def type_(server, client, args):
+    names = {bytes: "string", deque: "list", dict: "hash", type(None): "none"}
+    return Simple(names[type(server.db.get(args[0]))])
+
+
+@command("KEYS", 1, 1)
+def keys(server, client, args):
+    matches = compile_glob(args[0]).fullmatch
+    return [key for key, _, _ in server.db.items() if matches(key)]
+
+
+@command("DBSIZE", 0, 0)
+def dbsize(server, client, args):
+    server.db.sweep()
+    return len(server.db)
+
+
+@command("FLUSHALL", 0, 1)
+@command("FLUSHDB", 0, 1)
+def flushall(server, client, args):
+    if args and args[0].upper() not in (b"SYNC", b"ASYNC"):
+        raise syntax_error()
+    server.db.clear()
+    server.db.log(b"FLUSHALL")
+    return OK
+
+
+def expire_command(name: str, unit_ms: int, absolute: bool):
+    @command(name, 2, 2)
+    def handler(server, client, args):
+        db, key = server.db, args[0]
+        deadline = to_deadline(db, args[1], unit_ms, absolute, name.lower())
+        if db.get(key) is None:
+            return 0
+        if deadline <= db.clock() and not db.loading:
+            db.delete(key)
+            db.log(b"DEL", key)
+        else:
+            db.expire_at(key, deadline)
+            db.log(b"PEXPIREAT", key, b"%d" % deadline)
+        return 1
+
+
+expire_command("EXPIRE", 1000, absolute=False)
+expire_command("PEXPIRE", 1, absolute=False)
+expire_command("EXPIREAT", 1000, absolute=True)
+expire_command("PEXPIREAT", 1, absolute=True)
+
+
+@command("PTTL", 1, 1)
+def pttl(server, client, args):
+    if server.db.get(args[0]) is None:
+        return -2
+    deadline = server.db.deadline(args[0])
+    return -1 if deadline is None else max(deadline - server.db.clock(), 0)
+
+
+@command("TTL", 1, 1)
+def ttl(server, client, args):
+    left = pttl(server, client, args)
+    return left if left < 0 else (left + 500) // 1000
+
+
+@command("PERSIST", 1, 1)
+def persist(server, client, args):
+    if server.db.get(args[0]) is None or not server.db.persist(args[0]):
+        return 0
+    server.db.log(b"PERSIST", args[0])
+    return 1
