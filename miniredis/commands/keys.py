@@ -9,7 +9,7 @@ from ..protocol import (
     Simple,
 )
 from ..sortedset import SortedSet
-from .registry import command, syntax_error, to_deadline
+from .registry import command, syntax_error, text, to_deadline
 
 
 @command("DEL", 1)
@@ -72,12 +72,34 @@ def flushall(server, client, args):
     return OK
 
 
+def expire_options(args) -> set[bytes]:
+    options = set()
+    for option in args:
+        if option.upper() not in (b"NX", b"XX", b"GT", b"LT"):
+            raise CommandError(f"ERR Unsupported option {text(option)}")
+        options.add(option.upper())
+    if b"NX" in options and len(options) > 1:
+        raise CommandError("ERR NX and XX, GT or LT options at the same time are not compatible")
+    if {b"GT", b"LT"} <= options:
+        raise CommandError("ERR GT and LT options at the same time are not compatible")
+    return options
+
+
 def expire_command(name: str, unit_ms: int, absolute: bool):
-    @command(name, 2, 2)
+    @command(name, 2)
     def handler(server, client, args):
         db, key = server.db, args[0]
+        options = expire_options(args[2:])
         deadline = to_deadline(db, args[1], unit_ms, absolute, name.lower())
         if db.get(key) is None:
+            return 0
+        old = db.deadline(key)  # None means the key lives forever
+        if (
+            (b"NX" in options and old is not None)
+            or (b"XX" in options and old is None)
+            or (b"GT" in options and (old is None or deadline <= old))
+            or (b"LT" in options and old is not None and deadline >= old)
+        ):
             return 0
         if deadline <= db.now and not db.loading:
             db.delete(key)

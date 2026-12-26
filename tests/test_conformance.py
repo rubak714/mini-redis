@@ -53,6 +53,12 @@ def random_command(rng):
             ["TYPE", key],
             ["KEYS", rng.choice(["*", "?", "[a-c]", "[^a]", "a*", "\\a", "", "["])],
             [rng.choice(["EXPIRE", "PEXPIRE", "EXPIREAT", "PEXPIREAT"]), key, rng.choice(SECONDS)],
+            [
+                rng.choice(["EXPIRE", "PEXPIREAT"]),
+                key,
+                rng.choice(["2000", "9000", "99999999999999"]),
+                *some(["NX", "xx", "GT", "LT", "zz"]),
+            ],
             ["TTL", key],
             ["PERSIST", key],
             [rng.choice(["LPUSH", "RPUSH"]), key, *some(VALUES)],

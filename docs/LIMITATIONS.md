@@ -7,7 +7,7 @@ This is a project for learning. Please keep important data somewhere else.
 - One database. `SELECT 1` is an error.
 - No replication, no cluster, no scripts, no streams, no blocking commands such as `BLPOP`.
 - No `SCAN`. `KEYS` looks at everything and makes other clients wait.
-- `ZADD` and `EXPIRE` work without their extra options, for example `NX` or `GT`.
+- `ZADD` works without its extra options, for example `NX` or `GT`.
 - `SUBSCRIBE` and `BGREWRITEAOF` are refused inside `MULTI`.
 - Only version 2 of the protocol. With redis-py 8, `protocol=2` avoids a warning.
 - `keyspace_hits` counts only `GET` and `MGET`.
