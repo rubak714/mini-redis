@@ -12,8 +12,14 @@ _FLOAT = re.compile(rb"[+-]?(([0-9]+\.?[0-9]*|\.[0-9]+)(e[+-]?[0-9]+)?|inf(inity
 
 def to_score(raw: bytes) -> float:
     # float() alone would also accept "nan", " 1" and "1_000".
-    # A number too large for a float would silently become infinite.
-    if not _FLOAT.fullmatch(raw) or (isinf(score := float(raw)) and b"inf" not in raw.lower()):
+    # A number too large for a float would silently become infinite, and one too small zero.
+    valid = _FLOAT.fullmatch(raw)
+    if valid:
+        score = float(raw)
+        too_large = isinf(score) and b"inf" not in raw.lower()
+        too_small = score == 0 and re.search(rb"[1-9]", raw.lower().split(b"e")[0])
+        valid = not too_large and not too_small
+    if not valid:
         raise CommandError("ERR value is not a valid float")
     return score
 
