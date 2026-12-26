@@ -26,7 +26,7 @@ def exists(server, client, args):
 
 @command("TYPE", 1, 1)
 def type_(server, client, args):
-    names = {bytes: "string", deque: "list", dict: "hash", type(None): "none"}
+    names = {bytes: "string", deque: "list", dict: "hash", set: "set", type(None): "none"}
     return Simple(names[type(server.db.get(args[0]))])
 
 

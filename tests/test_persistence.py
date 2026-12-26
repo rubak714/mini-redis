@@ -47,6 +47,8 @@ def dump(connection):
             "counter": ("GET", "n"),
             "list": ("LRANGE", "l", "0", "-1"),
             "hash": ("HGETALL", "h"),
+            "set": ("SISMEMBER", "tags", "red"),
+            "set size": ("SCARD", "tags"),
             "deleted": ("EXISTS", "gone"),
             "size": ("DBSIZE",),
         }.items()
@@ -61,6 +63,8 @@ def fill(connection):
     connection("LPOP", "l")
     connection("HSET", "h", "f", "1", "g", "2")
     connection("HDEL", "h", "f")
+    connection("SADD", "tags", "red", "green", "blue")
+    connection("SREM", "tags", "green")
     connection("SET", "gone", "x")
     connection("DEL", "gone")
     connection("SET", "ttl", "v", "EX", "1000")

@@ -152,6 +152,9 @@ def snapshot(db):
         elif isinstance(value, deque):
             for items in batched(value, 512):
                 yield (b"RPUSH", key, *items)
+        elif isinstance(value, set):
+            for members in batched(value, 512):
+                yield (b"SADD", key, *members)
         else:
             for pairs in batched(value.items(), 512):
                 yield (b"HSET", key, *(item for pair in pairs for item in pair))
