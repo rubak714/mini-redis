@@ -28,16 +28,20 @@ def bars(name: str, title: str, subtitle: str, rows: list[tuple[str, str, float]
             out.append(f'<text x="{x + 18}" y="89" font-size="14" fill="#191919">{group}</text>')
             x += 40 + 8 * len(group)
     for i, (label, group, value) in enumerate(rows):
-        y, length = top + i * step, max(3, (width - left - right) * value / longest)
+        y, length = top + i * step, (width - left - right) * value / longest
         color = COLORS[groups.index(group)]
         out += [
             f'<text x="{left - 12}" y="{y + 16}" font-size="14" fill="#191919" '
             f'text-anchor="end">{escape(label)}</text>',
-            f'<path d="M{left} {y}h{length - 3:.1f}q3 0 3 3v16q0 3 -3 3h-{length - 3:.1f}z" '
-            f'fill="{color}"/>',
             f'<text x="{left + length + 8:.1f}" y="{y + 16}" font-size="14" '
             f'fill="#191919">{text(value)}</text>',
         ]
+        if value:
+            flat = max(length - 3, 0)
+            out.append(
+                f'<path d="M{left} {y}h{flat:.1f}q3 0 3 3v16q0 3 -3 3h-{flat:.1f}z" '
+                f'fill="{color}"/>'
+            )
     out += [f'<path d="M{left} {top - 6}V{height - 12}" stroke="#CBD5E1"/>', "</svg>"]
     FOLDER.mkdir(parents=True, exist_ok=True)
     (FOLDER / f"{name}.svg").write_text("\n".join(out) + "\n", encoding="utf-8")
