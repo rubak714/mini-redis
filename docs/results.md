@@ -5,7 +5,7 @@ both drills on every push.
 
 ## Automatic tests
 
-`pytest`: 99 passed, 0 failed.
+`pytest`: 123 passed, 0 failed.
 
 | Question | How it is tested |
 |---|---|
