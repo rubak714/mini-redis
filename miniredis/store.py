@@ -6,8 +6,9 @@ from collections import deque
 from collections.abc import Callable, Iterator
 
 from .protocol import CommandError
+from .sortedset import SortedSet
 
-Value = bytes | deque | dict | set
+Value = bytes | deque | dict | set | SortedSet
 
 
 def wall_clock_ms() -> int:
@@ -17,7 +18,7 @@ def wall_clock_ms() -> int:
 
 
 class Store:
-    """Maps keys to bytes (string), deque (list), dict (hash) or set.
+    """Maps keys to bytes (string), deque (list), dict (hash), set or SortedSet.
 
     Expired keys disappear in two ways. Every read checks the deadline first,
     so a client can never see a dead key. A periodic sweep removes keys nobody

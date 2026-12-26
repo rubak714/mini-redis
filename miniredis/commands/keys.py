@@ -8,6 +8,7 @@ from ..protocol import (
     CommandError,
     Simple,
 )
+from ..sortedset import SortedSet
 from .registry import command, syntax_error, to_deadline
 
 
@@ -24,10 +25,13 @@ def exists(server, client, args):
     return sum(server.db.get(key) is not None for key in args)
 
 
+TYPE_NAMES = {bytes: "string", deque: "list", dict: "hash", set: "set", SortedSet: "zset"}
+
+
 @command("TYPE", 1, 1)
 def type_(server, client, args):
-    names = {bytes: "string", deque: "list", dict: "hash", set: "set", type(None): "none"}
-    return Simple(names[type(server.db.get(args[0]))])
+    value = server.db.get(args[0])
+    return Simple("none" if value is None else TYPE_NAMES[type(value)])
 
 
 @command("RENAME", 2, 2)

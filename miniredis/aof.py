@@ -23,6 +23,7 @@ from itertools import batched
 from pathlib import Path
 
 from .protocol import CommandError, ProtocolError, RequestParser, encode_command
+from .sortedset import SortedSet
 
 logger = logging.getLogger(__name__)
 
@@ -155,6 +156,13 @@ def snapshot(db):
         elif isinstance(value, set):
             for members in batched(value, 512):
                 yield (b"SADD", key, *members)
+        elif isinstance(value, SortedSet):
+            for members in batched(value.scores.items(), 512):
+                yield (
+                    b"ZADD",
+                    key,
+                    *(part for name, score in members for part in (repr(score).encode(), name)),
+                )
         else:
             for pairs in batched(value.items(), 512):
                 yield (b"HSET", key, *(item for pair in pairs for item in pair))

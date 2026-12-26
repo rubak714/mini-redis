@@ -1,0 +1,63 @@
+"""Sorted sets: every member has a score, and the order is always up to date."""
+
+import re
+from math import isinf
+
+from ..protocol import CommandError
+from ..sortedset import SortedSet
+from .registry import command, syntax_error
+
+_FLOAT = re.compile(rb"[+-]?(([0-9]+\.?[0-9]*|\.[0-9]+)(e[+-]?[0-9]+)?|inf(inity)?)", re.IGNORECASE)
+
+
+def to_score(raw: bytes) -> float:
+    # float() alone would also accept "nan", " 1" and "1_000".
+    # A number too large for a float would silently become infinite.
+    if not _FLOAT.fullmatch(raw) or (isinf(score := float(raw)) and b"inf" not in raw.lower()):
+        raise CommandError("ERR value is not a valid float")
+    return score
+
+
+def score_text(score: float) -> bytes:
+    return b"%.17g" % score
+
+
+@command("ZADD", 3)
+def zadd(server, client, args):
+    db, key, pairs = server.db, args[0], args[1:]
+    if len(pairs) % 2:
+        raise syntax_error()
+    scores = [to_score(raw) for raw in pairs[::2]]
+    members = db.get_as(SortedSet, key)
+    if members is None:
+        members = SortedSet()
+        db.set(key, members)
+    added = sum(members.add(member, score) for score, member in zip(scores, pairs[1::2]))
+    db.log(b"ZADD", *args)
+    return added
+
+
+@command("ZREM", 2)
+def zrem(server, client, args):
+    db, key = server.db, args[0]
+    members = db.get_as(SortedSet, key)
+    if members is None:
+        return 0
+    removed = [member for member in args[1:] if members.remove(member)]
+    if removed:
+        if not members:
+            db.delete(key)
+        db.log(b"ZREM", key, *removed)
+    return len(removed)
+
+
+@command("ZSCORE", 2, 2)
+def zscore(server, client, args):
+    members = server.db.get_as(SortedSet, args[0])
+    score = members.scores.get(args[1]) if members else None
+    return None if score is None else score_text(score)
+
+
+@command("ZCARD", 1, 1)
+def zcard(server, client, args):
+    return len(server.db.get_as(SortedSet, args[0]) or ())

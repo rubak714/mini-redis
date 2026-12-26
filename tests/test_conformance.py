@@ -13,6 +13,8 @@ FIELDS = ["f", "g", "h"]
 VALUES = ["", "0", "7", "-3", "9223372036854775807", "-9223372036854775808", "3.5", "text", "\r\n"]
 NUMBERS = ["0", "1", "-1", "2", "-2", "5", "100", "9223372036854775807", "-9223372036854775808"]
 NUMBERS += ["9223372036854775808", "x", "", "+1", " 1", "01", "-0"]
+SCORES = ["0", "1", "-1", "2.5", "0.1", "1e20", "-1e-7", "inf", "-INF", "3", "1e3", ".5", "5."]
+SCORES += ["nan", "x", "", " 1", "1_0", "+7", "0x", "1e999", "-1e999"]
 SECONDS = ["1000", "5000", "0", "-1", "x", "9223372036854775807"]
 ODD_COMMANDS = [
     ["PING"], ["PING", "hi"], ["PING", "a", "b"], ["ECHO", "x"], ["ECHO"], ["SELECT", "0"],
@@ -76,6 +78,11 @@ def random_command(rng):
             ["SISMEMBER", key, value],
             ["SCARD", key],
             [rng.choice(["SINTER", "SUNION", "SDIFF"]), *some(KEYS)],
+            ["ZADD", key, rng.choice(SCORES), rng.choice(FIELDS)],
+            ["ZADD", key, rng.choice(SCORES), rng.choice(FIELDS), rng.choice(SCORES), field],
+            ["ZREM", key, *some(FIELDS)],
+            ["ZSCORE", key, field],
+            ["ZCARD", key],
             rng.choice(ODD_COMMANDS),
         ]
     )

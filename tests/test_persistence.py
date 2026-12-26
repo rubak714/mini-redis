@@ -47,6 +47,7 @@ def dump(connection):
             "counter": ("GET", "n"),
             "list": ("LRANGE", "l", "0", "-1"),
             "hash": ("HGETALL", "h"),
+            "board": ("ZSCORE", "board", "ada"),
             "set": ("SISMEMBER", "tags", "red"),
             "set size": ("SCARD", "tags"),
             "deleted": ("EXISTS", "gone"),
@@ -65,6 +66,8 @@ def fill(connection):
     connection("HDEL", "h", "f")
     connection("SADD", "tags", "red", "green", "blue")
     connection("SREM", "tags", "green")
+    connection("ZADD", "board", "0.1", "ada", "-inf", "bob", "7", "cem")
+    connection("ZREM", "board", "cem")
     connection("SET", "gone", "x")
     connection("DEL", "gone")
     connection("SET", "ttl", "v", "EX", "1000")
