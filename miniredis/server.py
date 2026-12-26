@@ -8,7 +8,7 @@ from contextlib import contextmanager
 
 from . import __version__
 from .aof import AofError, AppendOnlyFile
-from .commands import execute
+from .commands import COMMANDS, execute
 from .protocol import CommandError, ProtocolError, RequestParser, encode
 from .store import Store
 
@@ -62,6 +62,7 @@ class Server:
         self._ids = itertools.count(1)
         self._started = time.monotonic()
         self._commands = self._connections = 0
+        self._usage: dict[bytes, list[int]] = {}  # command: calls, nanoseconds
         self._stop = asyncio.Event()
         self._fatal: Exception | None = None
 
@@ -143,6 +144,14 @@ class Server:
             if not members:
                 del self.subscribers[channel]
 
+    def _count(self, name: bytes, nanoseconds: int) -> None:
+        self._commands += 1
+        name = name.upper()
+        if name in COMMANDS:  # invented names must not fill the memory
+            usage = self._usage.setdefault(name, [0, 0])
+            usage[0] += 1
+            usage[1] += nanoseconds
+
     def stats(self) -> dict[str, dict[str, object]]:
         return {
             "server": {
@@ -169,6 +178,12 @@ class Server:
             "keyspace": {
                 "keys": len(self.db),
                 "expires": self.db.expiring,
+            },
+            "commandstats": {
+                f"cmdstat_{name.decode().lower()}": (
+                    f"calls={calls},usec={spent // 1000},usec_per_call={spent / calls / 1000:.2f}"
+                )
+                for name, (calls, spent) in self._usage.items()
             },
         }
 
@@ -210,8 +225,9 @@ class Server:
                     logger.warning("Client %d is speaking HTTP, closing", client.id)
                     client.closing = True
                     break
+                started = time.perf_counter_ns()
                 reply = encode(execute(self, client, args))
-                self._commands += 1
+                self._count(args[0], time.perf_counter_ns() - started)
                 replies.append(reply)
                 size += len(reply)
                 if size > REPLY_BATCH:

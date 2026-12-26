@@ -137,3 +137,12 @@ def test_info_counts_hits_and_misses(conn):
     assert (stats["keys"], stats["expires"]) == ("1", "1")
     assert "redis_version" not in stats
     assert "redis_version" in info(conn)
+
+
+def test_info_counts_calls_per_command(conn):
+    for name in ("set", "SET", "Set"):
+        conn(name, "a", "1")
+    conn("INVENTED")
+    stats = info(conn, "commandstats")
+    assert stats["cmdstat_set"].startswith("calls=3,usec=")
+    assert "cmdstat_invented" not in stats
