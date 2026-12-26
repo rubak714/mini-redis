@@ -46,7 +46,7 @@ def rename(server, client, args):
         if deadline is not None:
             db.expire_at(new, deadline)
         db.delete(old)
-    db.log(b"RENAME", old, new)
+        db.log(b"RENAME", old, new)
     return OK
 
 
@@ -62,13 +62,13 @@ def dbsize(server, client, args):
     return len(server.db)
 
 
-@command("FLUSHALL", 0, 1)
-@command("FLUSHDB", 0, 1)
+@command("FLUSHALL", 0)
+@command("FLUSHDB", 0)
 def flushall(server, client, args):
-    if args and args[0].upper() not in (b"SYNC", b"ASYNC"):
+    if len(args) > 1 or args and args[0].upper() not in (b"SYNC", b"ASYNC"):
         raise syntax_error()
+    server.db.log(b"FLUSHALL")  # first, while it is still known which keys exist
     server.db.clear()
-    server.db.log(b"FLUSHALL")
     return OK
 
 

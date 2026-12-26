@@ -7,7 +7,7 @@ from ..protocol import (
 from .registry import command
 
 
-@command("SUBSCRIBE", 1, while_subscribed=True)
+@command("SUBSCRIBE", 1, while_subscribed=True, in_transaction=False)
 def subscribe(server, client, args):
     replies = []
     for channel in args:
@@ -17,7 +17,7 @@ def subscribe(server, client, args):
     return Raw(b"".join(replies))
 
 
-@command("UNSUBSCRIBE", 0, while_subscribed=True)
+@command("UNSUBSCRIBE", 0, while_subscribed=True, in_transaction=False)
 def unsubscribe(server, client, args):
     replies = []
     for channel in args or list(client.channels) or [None]:

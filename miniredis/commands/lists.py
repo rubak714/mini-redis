@@ -9,7 +9,7 @@ from ..protocol import (
     CommandError,
     parse_int,
 )
-from .registry import clamp, command, to_int
+from .registry import clamp, command, to_int, wrong_arity
 
 
 def push_command(name: str, extend):
@@ -30,8 +30,10 @@ push_command("RPUSH", deque.extend)
 
 
 def pop_command(name: str, pop):
-    @command(name, 1, 2)
+    @command(name, 1)
     def handler(server, client, args):
+        if len(args) > 2:
+            raise wrong_arity(name.encode())
         db, key = server.db, args[0]
         count = parse_int(args[1]) if len(args) == 2 else 1
         if count is None or count < 0:

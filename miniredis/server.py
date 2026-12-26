@@ -4,6 +4,7 @@ import asyncio
 import itertools
 import logging
 import time
+from contextlib import contextmanager
 
 from . import __version__
 from .aof import AofError, AppendOnlyFile
@@ -26,6 +27,10 @@ class Client:
         self.writer = writer
         self.channels: set[bytes] = set()
         self.closing = False
+        self.queue: list[list[bytes]] | None = None  # commands after MULTI
+        self.queue_refused = False
+        self.watching: set[bytes] = set()
+        self.watch_broken = False
 
     def push(self, payload: bytes) -> None:
         """Send a published message without waiting for the subscriber."""
@@ -36,12 +41,23 @@ class Client:
             self.writer.transport.abort()
 
 
+def changed_keys(args: tuple[bytes, ...]) -> tuple[bytes, ...]:
+    """The keys that a logged command changes."""
+    if args[0] in (b"DEL", b"RENAME"):
+        return args[1:]
+    if args[0] == b"MSET":
+        return args[1::2]
+    return args[1:2]
+
+
 class Server:
     def __init__(self, store: Store | None = None, aof: AppendOnlyFile | None = None):
         self.db = Store() if store is None else store  # an empty Store is falsy
         self.aof = aof
         self.clients: set[Client] = set()
         self.subscribers: dict[bytes, set[Client]] = {}
+        self.watchers: dict[bytes, set[Client]] = {}
+        self._entry: list[tuple[bytes, ...]] | None = None  # changes of a running EXEC
         self.address: tuple[str, int] | None = None
         self._ids = itertools.count(1)
         self._started = time.monotonic()
@@ -59,7 +75,7 @@ class Server:
             if self.aof:
                 count = self.aof.load(self.db, lambda args: execute(self, None, args))
                 logger.info("Replayed %d commands, %d keys", count, len(self.db))
-                self.db.log = self.aof.append
+            self.db.log = self._on_change
             await listener.start_serving()
             if ready:
                 ready()
@@ -80,6 +96,45 @@ class Server:
 
     def stop(self) -> None:
         self._stop.set()
+
+    def _on_change(self, *args: bytes) -> None:
+        """Every change of the data passes through here, as the command that repeats it."""
+        if self.watchers:
+            if args[0] == b"FLUSHALL":
+                keys = [key for key in list(self.watchers) if self.db.get(key) is not None]
+            else:
+                keys = changed_keys(args)
+            for key in keys:
+                for client in self.watchers.get(key, ()):
+                    client.watch_broken = True
+        if self._entry is not None:
+            self._entry.append(args)
+        elif self.aof:
+            self.aof.append(*args)
+
+    @contextmanager
+    def one_log_entry(self):
+        """Collect all changes, so that a crash can never save half a transaction."""
+        self._entry = []
+        try:
+            yield
+        finally:
+            changes, self._entry = self._entry, None
+            if self.aof and changes:
+                for args in [(b"MULTI",), *changes, (b"EXEC",)]:
+                    self.aof.append(*args)
+
+    def end_transaction(self, client: Client) -> None:
+        client.queue, client.queue_refused = None, False
+        self.unwatch(client)
+
+    def unwatch(self, client: Client) -> None:
+        for key in client.watching:
+            self.watchers[key].discard(client)
+            if not self.watchers[key]:
+                del self.watchers[key]
+        client.watching.clear()
+        client.watch_broken = False
 
     def unsubscribe(self, client: Client, channel: bytes | None) -> None:
         client.channels.discard(channel)
@@ -121,6 +176,7 @@ class Server:
         finally:
             for channel in list(client.channels):
                 self.unsubscribe(client, channel)
+            self.unwatch(client)
             self.clients.discard(client)
             writer.close()
 

@@ -18,6 +18,7 @@ import asyncio
 import logging
 import os
 from collections import deque
+from collections.abc import Iterator
 from contextlib import suppress
 from itertools import batched
 from pathlib import Path
@@ -49,30 +50,47 @@ class AppendOnlyFile:
     def load(self, db, execute) -> int:
         """Replay the file into db through execute(args), then open it for appending."""
         parser = RequestParser(allow_inline=False)
-        count = 0
+        count = complete = 0  # complete: where the last whole entry ends
         db.loading = True
         try:
-            if self.path.exists():
-                with self.path.open("rb") as file:
-                    while chunk := file.read(CHUNK):
-                        parser.feed(chunk)
-                        while args := parser.next_command():
-                            if isinstance(error := execute(args), CommandError):
-                                raise AofError(f"{self.path}: cannot replay {args[0]!r}: {error}")
-                            count += 1
+            for entry in self._read_entries(parser):
+                for args in entry:
+                    if isinstance(error := execute(args), CommandError):
+                        raise AofError(f"{self.path}: cannot replay {args[0]!r}: {error}")
+                count += len(entry)
+                complete = parser.consumed
         except ProtocolError as error:
             raise AofError(f"{self.path}: corrupt after byte {parser.consumed}: {error}") from None
         finally:
             db.loading = False
 
-        if parser.pending:
+        if unfinished := parser.consumed + parser.pending - complete:
             # The last write was cut short by a crash. It was never confirmed
             # to a client, so dropping it is safe.
-            logger.warning("Dropping %d bytes of an unfinished last write", parser.pending)
-            os.truncate(self.path, parser.consumed)
+            logger.warning("Dropping %d bytes of an unfinished last write", unfinished)
+            os.truncate(self.path, complete)
         self._file = self.path.open("ab")
-        self.size = self._size_after_rewrite = parser.consumed
+        self.size = self._size_after_rewrite = complete
         return count
+
+    def _read_entries(self, parser: RequestParser) -> Iterator[list[list[bytes]]]:
+        """Yield single commands, and transactions as one piece once their EXEC is there."""
+        if not self.path.exists():
+            return
+        transaction = None
+        with self.path.open("rb") as file:
+            while chunk := file.read(CHUNK):
+                parser.feed(chunk)
+                while args := parser.next_command():
+                    if args == [b"MULTI"]:
+                        transaction = []
+                    elif transaction is None:
+                        yield [args]
+                    elif args == [b"EXEC"]:
+                        yield transaction
+                        transaction = None
+                    else:
+                        transaction.append(args)
 
     def append(self, *args: bytes) -> None:
         self._pending.append(encode_command(args))

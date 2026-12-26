@@ -7,11 +7,13 @@ from ..protocol import (
     CommandError,
     Simple,
 )
-from .registry import COMMANDS, command, to_int
+from .registry import COMMANDS, command, to_int, wrong_arity
 
 
-@command("PING", 0, 1, while_subscribed=True)
+@command("PING", 0, while_subscribed=True)
 def ping(server, client, args):
+    if len(args) > 1:
+        raise wrong_arity(b"PING")
     if client.channels:
         return [b"pong", args[0] if args else b""]
     return args[0] if args else Simple("PONG")
@@ -85,7 +87,7 @@ def info(server, client, args):
     return "".join(f"{key}:{value}\r\n" for key, value in server.stats().items()).encode()
 
 
-@command("BGREWRITEAOF", 0, 0)
+@command("BGREWRITEAOF", 0, 0, in_transaction=False)
 def bgrewriteaof(server, client, args):
     if server.aof is None:
         raise CommandError("ERR persistence is disabled")
