@@ -92,7 +92,8 @@ def test_clean_shutdown(start, path):
     connection = server.connect()
     fill(connection)
     before = dump(connection)
-    assert server.terminate() == 0
+    # Windows has no polite way to stop a process, there it is the same as a crash.
+    assert server.terminate() == (1 if sys.platform == "win32" else 0)
     assert "Traceback" not in server.log
     assert dump(start("--aof", path).connect()) == before
 
@@ -246,7 +247,7 @@ def test_renamed_key_keeps_its_deadline_after_restart(path):
     assert node("EXISTS old") == 0
 
 
-def test_key_that_expires_in_the_middle_of_a_rename(path):
+def test_key_that_expires_in_the_middle_of_a_rename(tmp_path):
     """Without a frozen clock the log would say DEL old, RENAME old new, and refuse to load."""
 
     class RunningClock(Clock):
@@ -255,7 +256,7 @@ def test_key_that_expires_in_the_middle_of_a_rename(path):
             return self.now
 
     for ttl in range(1, 12):
-        path.unlink(missing_ok=True)
+        path = tmp_path / f"{ttl}.aof"
         clock = RunningClock()
         node = Node(path, clock)
         node(f"SET old v PX {ttl}")
