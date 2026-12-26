@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mini-redis dashboard</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22><text y=%2213%22 font-size=%2213%22>🗝️</text></svg>">
+<style>
+:root {
+  color-scheme: light dark;
+  --page: #f5f7fa; --card: #ffffff; --line: #e4e7eb; --ink: #191919; --soft: #666666;
+  --blue: #257de0; --orange: #f47230; --aqua: #00b894; --green: #008a17; --violet: #6a4ce2;
+  --bad: #dc3c3d;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #101215; --card: #191919; --line: #333333; --ink: #efefef; --soft: #9c9c9c;
+    --blue: #338ced; --orange: #e76624; --aqua: #00a888; --green: #0aac23; --violet: #9887ef;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; padding: 24px; background: var(--page); color: var(--ink);
+  font: 15px/1.45 system-ui, "Segoe UI", Helvetica, Arial, sans-serif; }
+main { max-width: 1180px; margin: auto; display: grid; gap: 16px; grid-template-columns: repeat(12, 1fr); }
+header { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+h1 { font-size: 24px; margin: 0; }
+h2 { font-size: 15px; margin: 0 0 2px; }
+p { margin: 0 0 10px; color: var(--soft); font-size: 13px; }
+#state::before { content: "●"; color: var(--green); margin-right: 6px; }
+#state.down::before { content: "▲"; color: var(--bad); }
+section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; min-width: 0; }
+.tile { grid-column: span 3; border-top: 4px solid var(--accent); }
+.tile b { display: block; font-size: 32px; line-height: 1.2; font-weight: 650; }
+.tile span { color: var(--soft); font-size: 13px; }
+.half { grid-column: span 6; }
+@media (max-width: 800px) { .tile { grid-column: span 6; } .half { grid-column: 1 / -1; } }
+svg { display: block; width: 100%; height: 200px; overflow: visible; }
+svg text { fill: var(--soft); font-size: 12px; }
+.grid { stroke: var(--line); }
+.key { display: inline-block; width: 14px; height: 3px; border-radius: 2px; vertical-align: middle; margin: 0 5px 0 12px; }
+.key:first-child { margin-left: 0; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th { text-align: left; font-weight: 500; color: var(--soft); font-size: 13px; }
+td, th { padding: 5px 8px 5px 0; }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+td.bar { width: 45%; }
+td.bar i { display: block; height: 14px; border-radius: 0 4px 4px 0; background: var(--violet); min-width: 2px; }
+#tip { position: fixed; pointer-events: none; background: var(--ink); color: var(--page); padding: 6px 10px;
+  border-radius: 6px; font-size: 13px; white-space: pre; display: none; }
+</style>
+</head>
+<body>
+<main>
+  <header><h1>🗝️ mini-redis</h1><span id="state">connecting</span></header>
+  <section class="tile" style="--accent: var(--blue)"><h2>Commands per second</h2><b id="ops">–</b><span id="total"></span></section>
+  <section class="tile" style="--accent: var(--aqua)"><h2>Hit rate</h2><b id="rate">–</b><span>GET and MGET, last 10 seconds</span></section>
+  <section class="tile" style="--accent: var(--violet)"><h2>Keys</h2><b id="keys">–</b><span id="expiring"></span></section>
+  <section class="tile" style="--accent: var(--green)"><h2>Log on disk</h2><b id="log">–</b><span id="rewrites"></span></section>
+  <section class="half"><h2>Commands per second</h2><p>All clients together, last two minutes</p><svg id="ops-chart"></svg></section>
+  <section class="half"><h2>Hits and misses per second</h2>
+    <p><i class="key" style="background: var(--aqua)"></i>found<i class="key" style="background: var(--orange)"></i>not found</p><svg id="hits-chart"></svg></section>
+  <section class="half"><h2>Keys that expired per second</h2><p>Removed because their time was over</p><svg id="expired-chart"></svg></section>
+  <section class="half"><h2>Size of the log</h2><p>It grows with every change and drops when it is rewritten</p><svg id="log-chart"></svg></section>
+  <section style="grid-column: 1 / -1"><h2>What the server is busy with</h2><p>The ten most used commands since the start</p>
+    <table><thead><tr><th>Command</th><th>Share of all calls</th><th class="n">Calls</th><th class="n">µs per call</th></tr></thead><tbody id="commands"></tbody></table></section>
+</main>
+<div id="tip"></div>
+<script>
+const WINDOW = 120, $ = id => document.getElementById(id), samples = [];
+const short = n => n.toFixed(1).replace(".0", "");
+const compact = n => n >= 1e6 ? short(n / 1e6) + "M" : n >= 1e4 ? short(n / 1e3) + "K" : Math.round(n).toLocaleString("en");
+const bytes = n => n >= 1048576 ? (n / 1048576).toFixed(1) + " MB" : n >= 1024 ? (n / 1024).toFixed(1) + " KB" : n + " B";
+let before = null;
+
+async function refresh() {
+  try {
+    const response = await fetch("/stats");
+    if (!response.ok) throw new Error();
+    show(await response.json());
+  } catch {
+    before = null;  // no rates across an outage
+    $("state").className = "down";
+    $("state").textContent = "the server does not answer";
+  }
+}
+
+function show(info) {
+  const now = { time: performance.now() / 1000, up: info.server.uptime_in_seconds, ...info.stats, log: info.persistence.aof_current_size };
+  $("state").className = "";
+  $("state").textContent = `running for ${now.up} s, ${info.clients.connected_clients} clients including this page`;
+  $("keys").textContent = compact(info.keyspace.keys);
+  $("expiring").textContent = `${compact(info.keyspace.expires)} with a deadline`;
+  $("log").textContent = info.persistence.aof_enabled ? bytes(now.log) : "off";
+  $("rewrites").textContent = info.persistence.aof_enabled ? `rewrites so far: ${info.persistence.aof_rewrites}` : "start with --aof to save";
+  $("total").textContent = `${compact(now.total_commands_processed)} since the start`;
+  if (before && now.up >= before.up) {
+    const rate = name => (now[name] - before[name]) / (now.time - before.time);
+    samples.push({ ops: rate("total_commands_processed"), hits: rate("keyspace_hits"), misses: rate("keyspace_misses"), expired: rate("expired_keys"), log: now.log });
+    if (samples.length > WINDOW) samples.shift();
+    const last = samples.slice(-10), sum = name => last.reduce((total, point) => total + point[name], 0);
+    const asked = sum("hits") + sum("misses");
+    $("ops").textContent = compact(samples.at(-1).ops);
+    $("rate").textContent = asked ? Math.round(100 * sum("hits") / asked) + " %" : "–";
+    line("ops-chart", [["ops", "commands", "--blue"]], compact);
+    line("hits-chart", [["hits", "found", "--aqua"], ["misses", "not found", "--orange"]], compact);
+    line("expired-chart", [["expired", "keys", "--violet"]], compact);
+    line("log-chart", [["log", "log", "--green"]], bytes);
+  }
+  before = now;
+  commands(info.commandstats || {});
+}
+
+function commands(stats) {
+  const rows = Object.entries(stats).map(([name, s]) => [name.slice(8).toUpperCase(), s.calls, s.usec_per_call]).sort((a, b) => b[1] - a[1]);
+  const all = rows.reduce((total, row) => total + row[1], 0);
+  $("commands").innerHTML = rows.slice(0, 10).map(([name, calls, usec]) =>
+    `<tr><td>${name}</td><td class="bar"><i style="width:${100 * calls / rows[0][1]}%" title="${(100 * calls / all).toFixed(1)} %"></i></td><td class="n">${calls.toLocaleString("en")}</td><td class="n">${usec.toFixed(1)}</td></tr>`).join("");
+}
+
+function niceTop(value) {
+  const power = 10 ** Math.floor(Math.log10(value || 1));
+  return [1, 2, 4, 5, 10].find(step => step * power >= value) * power;
+}
+
+function line(id, series, format) {
+  const svg = $(id), width = svg.clientWidth, height = 200, left = 58, right = 8, top = 8, bottom = 22;
+  const highest = niceTop(Math.max(1, ...samples.flatMap(point => series.map(([name]) => point[name]))));
+  const x = i => left + (WINDOW - samples.length + i) / (WINDOW - 1) * (width - left - right);
+  const y = value => top + (1 - value / highest) * (height - top - bottom);
+  let out = "";
+  for (const part of [0, 0.5, 1]) {
+    out += `<line class="grid" x1="${left}" x2="${width - right}" y1="${y(highest * part)}" y2="${y(highest * part)}"/>`;
+    out += `<text x="${left - 8}" y="${y(highest * part) + 4}" text-anchor="end">${format(highest * part)}</text>`;
+  }
+  out += `<text x="${left}" y="${height - 4}">2 minutes ago</text><text x="${width - right}" y="${height - 4}" text-anchor="end">now</text>`;
+  for (const [name, , color] of series) {
+    const points = samples.map((point, i) => `${x(i).toFixed(1)},${y(point[name]).toFixed(1)}`).join(" ");
+    if (series.length === 1) out += `<polygon points="${x(0)},${y(0)} ${points} ${x(samples.length - 1)},${y(0)}" fill="var(${color})" opacity=".1"/>`;
+    out += `<polyline points="${points}" fill="none" stroke="var(${color})" stroke-width="2" stroke-linejoin="round"/>`;
+  }
+  svg.innerHTML = out;
+  svg.onpointermove = event => {
+    const position = (event.clientX - svg.getBoundingClientRect().left - left) / (width - left - right);
+    const point = samples[Math.round(position * (WINDOW - 1)) - WINDOW + samples.length];
+    $("tip").style.display = point ? "block" : "none";
+    if (!point) return;
+    $("tip").textContent = series.map(([name, label]) => `${label}: ${format(point[name])}`).join("\n");
+    $("tip").style.left = Math.min(event.clientX + 14, innerWidth - 150) + "px";
+    $("tip").style.top = event.clientY + 14 + "px";
+  };
+  svg.onpointerleave = () => { $("tip").style.display = "none"; };
+}
+
+refresh();
+setInterval(refresh, 1000);
+</script>
+</body>
+</html>
