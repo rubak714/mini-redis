@@ -23,8 +23,8 @@ DEFECTS = [
     (
         "The reply is sent before the change is written",
         "server.py",
-        "        if self.aof:\n            self.aof.flush()\n        client.writer",
-        "        client.writer",
+        "                self.aof.flush()\n            except",
+        "                pass\n            except",
         DRILL,
     ),
     (
