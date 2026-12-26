@@ -261,3 +261,28 @@ def test_key_that_expires_in_the_middle_of_a_rename(path):
         execute(node.server, None, [b"RENAME", b"old", b"new"])
         node("DBSIZE")
         Node(path, clock)
+
+
+def test_half_a_transaction_is_never_replayed(path):
+    """Cut the log at every single byte: the money moves completely or not at all."""
+    commands = [[b"MSET", b"ada", b"100", b"bob", b"0"], [b"MULTI"]]
+    commands += [[b"DECRBY", b"ada", b"30"], [b"INCRBY", b"bob", b"30"], [b"EXEC"]]
+    start = len(encode_command(commands[0]))
+    log = b"".join(map(encode_command, commands))
+    for length in range(start, len(log) + 1):
+        path.write_bytes(log[:length])
+        expected = [b"70", b"30"] if length == len(log) else [b"100", b"0"]
+        assert Node(path, Clock())("MGET ada bob") == expected
+        assert path.stat().st_size in (start, len(log))
+
+
+def test_transaction_survives_a_crash(start, path):
+    server = start("--aof", path)
+    connection = server.connect()
+    connection("MULTI")
+    connection("SET", "a", "1")
+    connection("RPUSH", "a", "wrong type")
+    connection("INCR", "a")
+    assert connection("EXEC").endswith(b":2\r\n")
+    server.kill()
+    assert start("--aof", path).connect()("GET", "a") == b"$1\r\n2\r\n"
