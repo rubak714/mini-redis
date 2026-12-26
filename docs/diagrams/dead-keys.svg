@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 400" role="img" aria-label="Expired keys that are still in memory after one minute" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<rect width="860" height="400" rx="14" fill="#ffffff" stroke="#CBD5E1"/>
+<text x="24" y="36" font-size="19" font-weight="700" fill="#191919">Expired keys that are still in memory after one minute</text>
+<text x="24" y="60" font-size="14" fill="#666666">100,000 keys with a deadline, nobody reads them. A model, not a measurement of Redis</text>
+<rect x="24" y="78" width="12" height="12" rx="3" fill="#257de0"/>
+<text x="42" y="89" font-size="14" fill="#191919">random samples</text>
+<rect x="176" y="78" width="12" height="12" rx="3" fill="#f47230"/>
+<text x="194" y="89" font-size="14" fill="#191919">sorted queue</text>
+<text x="238" y="128" font-size="14" fill="#191919" text-anchor="end">5,000 expired at once</text>
+<path d="M250 112h102.9q3 0 3 3v16q0 3 -3 3h-102.9z" fill="#257de0"/>
+<text x="363.9" y="128" font-size="14" fill="#191919">4,409</text>
+<text x="238" y="162" font-size="14" fill="#191919" text-anchor="end"></text>
+<path d="M250 146h0.0q3 0 3 3v16q0 3 -3 3h-0.0z" fill="#f47230"/>
+<text x="261.0" y="162" font-size="14" fill="#191919">0</text>
+<text x="238" y="196" font-size="14" fill="#191919" text-anchor="end">20,000 expired at once</text>
+<path d="M250 180h411.5q3 0 3 3v16q0 3 -3 3h-411.5z" fill="#257de0"/>
+<text x="672.5" y="196" font-size="14" fill="#191919">17,249</text>
+<text x="238" y="230" font-size="14" fill="#191919" text-anchor="end"></text>
+<path d="M250 214h0.0q3 0 3 3v16q0 3 -3 3h-0.0z" fill="#f47230"/>
+<text x="261.0" y="230" font-size="14" fill="#191919">0</text>
+<text x="238" y="264" font-size="14" fill="#191919" text-anchor="end">50,000 expired at once</text>
+<path d="M250 248h497.0q3 0 3 3v16q0 3 -3 3h-497.0z" fill="#257de0"/>
+<text x="758.0" y="264" font-size="14" fill="#191919">20,809</text>
+<text x="238" y="298" font-size="14" fill="#191919" text-anchor="end"></text>
+<path d="M250 282h0.0q3 0 3 3v16q0 3 -3 3h-0.0z" fill="#f47230"/>
+<text x="261.0" y="298" font-size="14" fill="#191919">0</text>
+<text x="238" y="332" font-size="14" fill="#191919" text-anchor="end">90,000 expired at once</text>
+<path d="M250 316h34.5q3 0 3 3v16q0 3 -3 3h-34.5z" fill="#257de0"/>
+<text x="295.5" y="332" font-size="14" fill="#191919">1,561</text>
+<text x="238" y="366" font-size="14" fill="#191919" text-anchor="end"></text>
+<path d="M250 350h0.0q3 0 3 3v16q0 3 -3 3h-0.0z" fill="#f47230"/>
+<text x="261.0" y="366" font-size="14" fill="#191919">0</text>
+<path d="M250 106V388" stroke="#CBD5E1"/>
+</svg>
