@@ -61,7 +61,7 @@ class Server:
         self.address: tuple[str, int] | None = None
         self._ids = itertools.count(1)
         self._started = time.monotonic()
-        self._commands = 0
+        self._commands = self._connections = 0
         self._stop = asyncio.Event()
         self._fatal: Exception | None = None
 
@@ -143,23 +143,39 @@ class Server:
             if not members:
                 del self.subscribers[channel]
 
-    def stats(self) -> dict[str, object]:
+    def stats(self) -> dict[str, dict[str, object]]:
         return {
-            "redis_version": __version__,
-            "redis_mode": "standalone",
-            "uptime_in_seconds": int(time.monotonic() - self._started),
-            "connected_clients": len(self.clients),
-            "total_commands_processed": self._commands,
-            "expired_keys": self.db.expired_count,
-            "keys": len(self.db),
-            "pubsub_channels": len(self.subscribers),
-            "aof_enabled": int(self.aof is not None),
-            "aof_current_size": self.aof.size if self.aof else 0,
+            "server": {
+                "redis_version": __version__,
+                "redis_mode": "standalone",
+                "uptime_in_seconds": int(time.monotonic() - self._started),
+            },
+            "clients": {
+                "connected_clients": len(self.clients),
+                "pubsub_channels": len(self.subscribers),
+            },
+            "stats": {
+                "total_connections_received": self._connections,
+                "total_commands_processed": self._commands,
+                "expired_keys": self.db.expired_count,
+                "keyspace_hits": self.db.hits,
+                "keyspace_misses": self.db.misses,
+            },
+            "persistence": {
+                "aof_enabled": int(self.aof is not None),
+                "aof_current_size": self.aof.size if self.aof else 0,
+                "aof_rewrites": self.aof.rewrites if self.aof else 0,
+            },
+            "keyspace": {
+                "keys": len(self.db),
+                "expires": self.db.expiring,
+            },
         }
 
     async def _serve_client(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter):
         client = Client(next(self._ids), writer)
         self.clients.add(client)
+        self._connections += 1
         parser = RequestParser()
         try:
             while not client.closing and (data := await reader.read(READ_SIZE)):

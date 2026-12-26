@@ -84,7 +84,15 @@ def config(server, client, args):
 
 @command("INFO", 0)
 def info(server, client, args):
-    return "".join(f"{key}:{value}\r\n" for key, value in server.stats().items()).encode()
+    sections = server.stats()
+    if args and args[0].lower() != b"all":
+        wanted = {arg.decode("utf-8", "replace").lower() for arg in args}
+        sections = {name: values for name, values in sections.items() if name in wanted}
+    return "\r\n".join(
+        f"# {name.capitalize()}\r\n"
+        + "".join(f"{key}:{value}\r\n" for key, value in values.items())
+        for name, values in sections.items()
+    ).encode()
 
 
 @command("BGREWRITEAOF", 0, 0, in_transaction=False)

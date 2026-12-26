@@ -10,7 +10,8 @@ from .registry import add, command, syntax_error, to_deadline, to_int, wrong_ari
 
 @command("GET", 1, 1)
 def get(server, client, args):
-    return server.db.get_as(bytes, args[0])
+    value = server.db.lookup(args[0])
+    return value if isinstance(value, bytes) else server.db.get_as(bytes, args[0])
 
 
 # option: (milliseconds per unit, is it already an absolute time?)
@@ -96,7 +97,7 @@ def getdel(server, client, args):
 
 @command("MGET", 1)
 def mget(server, client, args):
-    values = map(server.db.get, args)
+    values = map(server.db.lookup, args)
     return [value if isinstance(value, bytes) else None for value in values]
 
 

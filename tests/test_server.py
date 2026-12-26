@@ -121,3 +121,19 @@ def test_official_redis_cli(server):
     assert cli("ping") == "PONG\n"
     assert cli("set", "greeting", "hello world") == "OK\n"
     assert cli("get", "greeting") == "hello world\n"
+
+
+def info(connection, *section):
+    lines = connection("INFO", *section).decode().split("\r\n")
+    return dict(line.split(":", 1) for line in lines if ":" in line)
+
+
+def test_info_counts_hits_and_misses(conn):
+    conn("SET", "a", "1", "EX", "100")
+    conn("GET", "a")
+    conn("MGET", "a", "missing", "missing too")
+    stats = info(conn, "stats", "keyspace")
+    assert (stats["keyspace_hits"], stats["keyspace_misses"]) == ("2", "2")
+    assert (stats["keys"], stats["expires"]) == ("1", "1")
+    assert "redis_version" not in stats
+    assert "redis_version" in info(conn)

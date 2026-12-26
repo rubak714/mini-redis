@@ -34,6 +34,7 @@ class Store:
         # While the log is replayed, time must not remove keys. See aof.py.
         self.loading = False
         self.expired_count = 0
+        self.hits = self.misses = 0  # how often GET and MGET found something
         self._data: dict[bytes, Value] = {}
         self._deadlines: dict[bytes, int] = {}
         self._heap: list[tuple[int, bytes]] = []
@@ -63,6 +64,15 @@ class Store:
             return None
         return self._data.get(key)
 
+    def lookup(self, key: bytes) -> Value | None:
+        """Like get, and count whether there was an answer."""
+        value = self.get(key)
+        if value is None:
+            self.misses += 1
+        else:
+            self.hits += 1
+        return value
+
     def get_as(self, kind: type, key: bytes):
         """Like get, but refuse a key that holds a different type."""
         value = self.get(key)
@@ -85,6 +95,11 @@ class Store:
         self._data.clear()
         self._deadlines.clear()
         self._heap.clear()
+
+    @property
+    def expiring(self) -> int:
+        """How many keys have a deadline."""
+        return len(self._deadlines)
 
     def deadline(self, key: bytes) -> int | None:
         return self._deadlines.get(key)

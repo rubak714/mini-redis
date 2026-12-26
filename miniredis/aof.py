@@ -46,6 +46,7 @@ class AppendOnlyFile:
         self._unsynced = False
         self._file = None
         self.size = self._size_after_rewrite = 0
+        self.rewrites = 0
 
     def load(self, db, execute) -> int:
         """Replay the file into db through execute(args), then open it for appending."""
@@ -154,6 +155,7 @@ class AppendOnlyFile:
         except OSError as error:
             raise AofError(f"cannot replace {self.path}: {error}") from error
         self.size = self._size_after_rewrite = size
+        self.rewrites += 1
         self._unsynced = False
 
     def close(self) -> None:
