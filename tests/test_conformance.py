@@ -21,7 +21,7 @@ ODD_COMMANDS = [
     ["PUBLISH", "c", "m"], ["MSET", "a", "1", "b"], ["HSET", "a", "f"],
     ["HSET", "a", "f", "1", "g"],
 ]  # fmt: skip
-UNORDERED = {"KEYS", "HGETALL", "SMEMBERS"}
+UNORDERED = {"KEYS", "HGETALL", "SMEMBERS", "SINTER", "SUNION", "SDIFF"}
 
 
 def random_command(rng):
@@ -75,6 +75,7 @@ def random_command(rng):
             ["SMEMBERS", key],
             ["SISMEMBER", key, value],
             ["SCARD", key],
+            [rng.choice(["SINTER", "SUNION", "SDIFF"]), *some(KEYS)],
             rng.choice(ODD_COMMANDS),
         ]
     )

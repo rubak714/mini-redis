@@ -44,3 +44,15 @@ def sismember(server, client, args):
 @command("SCARD", 1, 1)
 def scard(server, client, args):
     return len(server.db.get_as(set, args[0]) or ())
+
+
+def combine_command(name: str, combine):
+    @command(name, 1)
+    def handler(server, client, args):
+        first, *others = (server.db.get_as(set, key) or set() for key in args)
+        return list(combine(first, *others))
+
+
+combine_command("SINTER", set.intersection)
+combine_command("SUNION", set.union)
+combine_command("SDIFF", set.difference)
