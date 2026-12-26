@@ -71,7 +71,12 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 The guidelines above come from [andrej-karpathy-skills](https://github.com/multica-ai/andrej-karpathy-skills) (MIT).
 
 - Check a change with `uv run pytest` and `uv run ruff check . && uv run ruff format --check .`
+- After a change to saving, transactions or replies, also run `uv run python -m scripts.crash_drill` and
+  `uv run python -m scripts.planted_defects`.
 - The server uses the standard library only. Do not add runtime dependencies.
 - Command handlers never `await`. That is what makes each command atomic.
-- A handler that changes data must call `db.log` with a command that replays to the same result.
-- When adding a command, add it to `tests/test_conformance.py`. The official server decides what is correct.
+- A handler that changes data must call `db.log` with a command that replays to the same result. If it
+  changed nothing, it must not log, because `WATCH` listens to the same calls.
+- When adding a command, add it to `tests/test_conformance.py` and to the list in the README. The official
+  server decides what is correct.
+- Never write that Rubaiya ran, tested or reviewed something unless Rubaiya said so.
