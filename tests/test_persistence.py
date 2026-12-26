@@ -286,3 +286,20 @@ def test_transaction_survives_a_crash(start, path):
     assert connection("EXEC").endswith(b":2\r\n")
     server.kill()
     assert start("--aof", path).connect()("GET", "a") == b"$1\r\n2\r\n"
+
+
+def test_every_cut_through_a_log_written_by_exec_keeps_the_money(start, path):
+    server = start("--aof", path)
+    connection = server.connect()
+    connection("MSET", "ada", "100", "bob", "0")
+    before = path.stat().st_size
+    connection("MULTI")
+    connection("DECRBY", "ada", "30")
+    connection("INCRBY", "bob", "30")
+    connection("EXEC")
+    server.kill()
+    log = path.read_bytes()
+    for length in range(before, len(log) + 1):
+        path.write_bytes(log[:length])
+        ada, bob = map(int, Node(path, Clock())("MGET ada bob"))
+        assert ada + bob == 100
