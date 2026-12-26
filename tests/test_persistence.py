@@ -1,3 +1,4 @@
+import asyncio
 import subprocess
 import sys
 import time
@@ -303,3 +304,28 @@ def test_every_cut_through_a_log_written_by_exec_keeps_the_money(start, path):
         path.write_bytes(log[:length])
         ada, bob = map(int, Node(path, Clock())("MGET ada bob"))
         assert ada + bob == 100
+
+
+def test_one_fsync_is_enough_for_all_clients_that_wait(path, monkeypatch):
+    """Twenty clients send at the same time. Without grouping this needs twenty calls."""
+    calls = []
+    monkeypatch.setattr("miniredis.aof.os.fsync", calls.append)
+
+    async def scenario():
+        server = Server(aof=AppendOnlyFile(path, "always"))
+        ready = asyncio.Event()
+        running = asyncio.create_task(server.run(port=0, ready=ready.set))
+        await ready.wait()
+        clients = [await asyncio.open_connection(*server.address) for _ in range(20)]
+        await asyncio.sleep(0.05)
+        for _, writer in clients:
+            writer.write(encode_command([b"INCR", b"n"]))
+        replies = {await reader.readline() for reader, _ in clients}
+        used = len(calls)
+        server.stop()
+        await running
+        return replies, used
+
+    replies, used = asyncio.run(scenario())
+    assert replies == {b":%d\r\n" % number for number in range(1, 21)}
+    assert used <= 5

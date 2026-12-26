@@ -1,4 +1,5 @@
 import shutil
+import socket
 import subprocess
 import time
 
@@ -146,3 +147,14 @@ def test_info_counts_calls_per_command(conn):
     stats = info(conn, "commandstats")
     assert stats["cmdstat_set"].startswith("calls=3,usec=")
     assert "cmdstat_invented" not in stats
+
+
+@pytest.mark.parametrize("last", [b"QUIT", None])
+def test_last_replies_arrive_although_the_client_is_leaving(server, last):
+    client = server.connect()
+    client.sock.sendall(encode_command([b"INCR", b"n"]) * 3)
+    if last:
+        client.sock.sendall(encode_command([last]))
+    else:
+        client.sock.shutdown(socket.SHUT_WR)
+    assert client.file.read() == b":1\r\n:2\r\n:3\r\n" + (b"+OK\r\n" if last else b"")
