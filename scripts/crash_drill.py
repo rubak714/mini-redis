@@ -1,6 +1,6 @@
 """Kill the server again and again while clients are writing, and look for lost data.
 
-    python scripts/crash_drill.py --rounds 100
+    python -m scripts.crash_drill --rounds 100
 
 Every round starts the server on the same log, checks the data of the last round,
 lets four kinds of traffic run, and then kills the process without a warning.

@@ -1,6 +1,6 @@
 """Play a small online shop, so that there is something to see on the dashboard.
 
-    python scripts/demo_load.py --seconds 60
+    python -m scripts.demo_load --seconds 60
 
 Visitors look at products (a cache with a deadline), fill a basket (hash), are
 counted (set), and the best sellers are kept in a leaderboard (sorted set).

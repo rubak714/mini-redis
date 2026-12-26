@@ -20,7 +20,7 @@ commands together or large values, and then almost everything is lost.
 ![Commands understood out of 200](diagrams/one-read.svg)
 
 ```bash
-python experiments/one_read.py
+python -m experiments.one_read
 ```
 
 ## ⏳ How long do expired keys stay in memory?
@@ -44,7 +44,7 @@ Redis: it needs no memory for a queue. This is a **small model** of the document
 ![Expired keys left after one minute](diagrams/dead-keys.svg)
 
 ```bash
-python experiments/dead_keys.py
+python -m experiments.dead_keys
 ```
 
 ## 💾 What does it cost to save?
@@ -81,5 +81,5 @@ clearly faster, about twice with single commands and up to 15 times with full pa
 ![GET per second for 1, 4, 16 and 64 commands per packet](diagrams/pipelining.svg)
 
 ```bash
-python experiments/speed.py     # needs redis-server and redis-benchmark
+python -m experiments.speed     # needs redis-server and redis-benchmark
 ```

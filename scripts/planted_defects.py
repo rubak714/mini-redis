@@ -1,6 +1,6 @@
 """Plant one defect at a time in a copy of the code, and see whether a check notices.
 
-    python scripts/planted_defects.py
+    python -m scripts.planted_defects
 
 A check that is always green proves nothing. Every defect here is a mistake that
 is easy to make, so the tests or the crash drill have to turn red.
@@ -16,7 +16,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 TESTS = [sys.executable, "-m", "pytest", "-q", "-x", "-p", "no:cacheprovider"]
-DRILL = [sys.executable, "scripts/crash_drill.py", "--rounds", "8"]
+DRILL = [sys.executable, "-m", "scripts.crash_drill", "--rounds", "8"]
 
 # what goes wrong, file, right code, wrong code, the check that has to notice
 DEFECTS = [

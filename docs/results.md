@@ -22,7 +22,7 @@ On Windows and macOS the comparison with the official server is skipped, because
 
 ## 💥 Crash drill
 
-`python scripts/crash_drill.py --rounds 100` kills the server again and again while four clients write.
+`python -m scripts.crash_drill --rounds 100` kills the server again and again while four clients write.
 A write that got a reply must be there afterwards.
 
 <!-- drill:start -->
@@ -43,7 +43,7 @@ A money transfer changes two accounts and a counter. In all rounds, no money app
 
 ## 🐛 Planted defects
 
-A test that is always green proves nothing. `python scripts/planted_defects.py` puts one mistake at a time into a copy of the code:
+A test that is always green proves nothing. `python -m scripts.planted_defects` puts one mistake at a time into a copy of the code:
 
 | Planted defect | Noticed by | |
 |---|---|---|

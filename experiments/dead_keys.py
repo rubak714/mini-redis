@@ -1,6 +1,6 @@
 """How long do expired keys stay in memory when nobody reads them?
 
-    python experiments/dead_keys.py
+    python -m experiments.dead_keys
 
 Compares two ways to find them. Redis describes the first one in the
 documentation of EXPIRE: ten times per second, test 20 random keys that have a
@@ -12,8 +12,7 @@ This is a small model with a made-up clock, not a measurement of Redis itself.
 
 import random
 
-from chart import bars, table
-
+from experiments.chart import bars, table
 from miniredis.store import Store
 
 KEYS = 100_000

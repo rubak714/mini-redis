@@ -1,6 +1,6 @@
 """What do pipelining and saving cost or bring? Needs redis-benchmark and redis-server.
 
-    python experiments/speed.py
+    python -m experiments.speed
 
 Every number is the middle one of three runs, because single runs vary a lot.
 """
@@ -16,7 +16,7 @@ import time
 from contextlib import contextmanager
 from pathlib import Path
 
-from chart import bars, table
+from experiments.chart import bars, table
 
 RUNS = 3
 

@@ -41,5 +41,5 @@ jobs:
           python-version: "3.13"
       - run: sudo apt-get update && sudo apt-get install -y redis-server
       - run: pip install -e . --group dev
-      - run: python scripts/crash_drill.py --rounds 50
-      - run: python scripts/planted_defects.py
+      - run: python -m scripts.crash_drill --rounds 50
+      - run: python -m scripts.planted_defects

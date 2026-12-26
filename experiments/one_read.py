@@ -1,6 +1,6 @@
 """Is one network read one command?
 
-    python experiments/one_read.py
+    python -m experiments.one_read
 
 A naive server reads once and treats what it gets as one command. This sends 200
 commands over a real connection in four ways and counts how many the naive server
@@ -11,8 +11,7 @@ import socket
 import threading
 import time
 
-from chart import bars, table
-
+from experiments.chart import bars, table
 from miniredis.protocol import ProtocolError, RequestParser, encode_command
 
 COMMANDS = 200
