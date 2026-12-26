@@ -1,7 +1,7 @@
 """Sorted sets: every member has a score, and the order is always up to date."""
 
 import re
-from math import isinf
+from math import isinf, isnan
 
 from ..protocol import CommandError
 from ..sortedset import SortedSet
@@ -88,3 +88,19 @@ def zrank(server, client, args):
 def zrevrank(server, client, args):
     rank = zrank(server, client, args)
     return None if rank is None else zcard(server, client, args[:1]) - 1 - rank
+
+
+@command("ZINCRBY", 3, 3)
+def zincrby(server, client, args):
+    db, (key, raw, member) = server.db, args
+    amount = to_score(raw)
+    members = db.get_as(SortedSet, key)
+    score = (members.scores.get(member, 0.0) if members else 0.0) + amount
+    if isnan(score):  # infinity minus infinity
+        raise CommandError("ERR resulting score is not a number (NaN)")
+    if members is None:
+        members = SortedSet()
+        db.set(key, members)
+    members.add(member, score)
+    db.log(b"ZINCRBY", *args)
+    return score_text(score)
