@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 400" role="img" aria-label="One network read is not one command" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<rect width="860" height="400" rx="14" fill="#ffffff" stroke="#CBD5E1"/>
+<text x="24" y="36" font-size="19" font-weight="700" fill="#191919">One network read is not one command</text>
+<text x="24" y="60" font-size="14" fill="#666666">Commands understood, out of 200</text>
+<rect x="24" y="78" width="12" height="12" rx="3" fill="#257de0"/>
+<text x="42" y="89" font-size="14" fill="#191919">one read = one command</text>
+<rect x="240" y="78" width="12" height="12" rx="3" fill="#f47230"/>
+<text x="258" y="89" font-size="14" fill="#191919">the parser of this project</text>
+<text x="238" y="128" font-size="14" fill="#191919" text-anchor="end">small, one by one</text>
+<path d="M250 112h497.0q3 0 3 3v16q0 3 -3 3h-497.0z" fill="#257de0"/>
+<text x="758.0" y="128" font-size="14" fill="#191919">200</text>
+<text x="238" y="162" font-size="14" fill="#191919" text-anchor="end"></text>
+<path d="M250 146h497.0q3 0 3 3v16q0 3 -3 3h-497.0z" fill="#f47230"/>
+<text x="758.0" y="162" font-size="14" fill="#191919">200</text>
+<text x="238" y="196" font-size="14" fill="#191919" text-anchor="end">small, 10 per packet</text>
+<path d="M250 180h47.0q3 0 3 3v16q0 3 -3 3h-47.0z" fill="#257de0"/>
+<text x="308.0" y="196" font-size="14" fill="#191919">20</text>
+<text x="238" y="230" font-size="14" fill="#191919" text-anchor="end"></text>
+<path d="M250 214h497.0q3 0 3 3v16q0 3 -3 3h-497.0z" fill="#f47230"/>
+<text x="758.0" y="230" font-size="14" fill="#191919">200</text>
+<text x="238" y="264" font-size="14" fill="#191919" text-anchor="end">small, all at once</text>
+<path d="M250 248h0.0q3 0 3 3v16q0 3 -3 3h-0.0z" fill="#257de0"/>
+<text x="261.0" y="264" font-size="14" fill="#191919">1</text>
+<text x="238" y="298" font-size="14" fill="#191919" text-anchor="end"></text>
+<path d="M250 282h497.0q3 0 3 3v16q0 3 -3 3h-497.0z" fill="#f47230"/>
+<text x="758.0" y="298" font-size="14" fill="#191919">200</text>
+<text x="238" y="332" font-size="14" fill="#191919" text-anchor="end">100 KB each, one by one</text>
+<path d="M250 316h0.0q3 0 3 3v16q0 3 -3 3h-0.0z" fill="#257de0"/>
+<text x="261.0" y="332" font-size="14" fill="#191919">0</text>
+<text x="238" y="366" font-size="14" fill="#191919" text-anchor="end"></text>
+<path d="M250 350h497.0q3 0 3 3v16q0 3 -3 3h-497.0z" fill="#f47230"/>
+<text x="758.0" y="366" font-size="14" fill="#191919">200</text>
+<path d="M250 106V388" stroke="#CBD5E1"/>
+</svg>
