@@ -8,6 +8,7 @@ import time
 import pytest
 import redis
 
+from experiments.last_tickets import TICKETS, careful, sell
 from miniredis.protocol import encode_command
 from miniredis.server import Server
 
@@ -210,3 +211,7 @@ def test_client_that_disappears_inside_a_transaction(server, conn):
     time.sleep(0.1)
     assert conn("SET", "b", "2") == b"+OK\r\n"
     assert conn("EXISTS", "a") == b":0\r\n"
+
+
+def test_the_last_tickets_are_sold_only_once(server):
+    assert sell(server.port, careful) == TICKETS

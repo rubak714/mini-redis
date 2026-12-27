@@ -1,6 +1,6 @@
 # 🔬 Experiments
 
-Four questions, each with a tempting answer and a measured one. Claude ran them on 26 December 2026 on a
+Five questions, each with a tempting answer and a measured one. Claude ran them on 26 and 27 December 2026 on a
 cloud computer with 4 cores and Python 3.13. Other computers give other speeds.
 
 ## 📦 Is one network read one command?
@@ -82,4 +82,28 @@ clearly faster, about twice with single commands and up to 15 times with full pa
 
 ```bash
 python -m experiments.speed     # needs redis-server and redis-benchmark
+```
+
+## 🎟️ Can two people buy the same last ticket?
+
+**Tempting answer:** no, the shop looks how many are left before it sells.
+
+50 buyers wanted 10 tickets at the same moment, 20 times in a row. So 200 tickets existed:
+
+| Shop | Tickets that existed | Tickets sold | Rounds of 20 gone wrong |
+|---|---:|---:|---:|
+| look, then sell | 200 | 1,000 | 20 |
+| `WATCH`, then sell | 200 | 200 | 0 |
+
+The careless shop sold **800 tickets that did not exist**. All buyers looked at the same time, all saw
+"10 left", and all got a yes. This is a hard case on purpose: a quiet shop would make the mistake less often,
+and then it is harder to find.
+
+The careful shop says to the server: "Watch this number. If somebody changes it, stop my sale." Whoever was
+too slow looks again.
+
+![Tickets sold when 200 existed: 1,000 with look then sell, 200 with WATCH](diagrams/last-tickets.svg)
+
+```bash
+uv run python -m experiments.last_tickets
 ```

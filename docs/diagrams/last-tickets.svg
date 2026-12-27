@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 168" role="img" aria-label="Tickets sold, when only 200 existed" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<rect width="860" height="168" rx="14" fill="#ffffff" stroke="#CBD5E1"/>
+<text x="24" y="36" font-size="19" font-weight="700" fill="#191919">Tickets sold, when only 200 existed</text>
+<text x="24" y="60" font-size="14" fill="#666666">20 rounds, each with 50 buyers for 10 tickets</text>
+<text x="238" y="100" font-size="14" fill="#191919" text-anchor="end">look, then sell</text>
+<text x="758.0" y="100" font-size="14" fill="#191919">1,000</text>
+<path d="M250 84h497.0q3 0 3 3v16q0 3 -3 3h-497.0z" fill="#257de0"/>
+<text x="238" y="134" font-size="14" fill="#191919" text-anchor="end">WATCH, then sell</text>
+<text x="358.0" y="134" font-size="14" fill="#191919">200</text>
+<path d="M250 118h97.0q3 0 3 3v16q0 3 -3 3h-97.0z" fill="#257de0"/>
+<path d="M250 78V156" stroke="#CBD5E1"/>
+</svg>
