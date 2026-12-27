@@ -7,6 +7,7 @@ page separates what is mine, what is not, and what I still have to check.
 |---|---|---|---|---|
 | Topic, from a list of weekend coding projects | chose it | | | yes, own choice |
 | Asked for more than the basic version, for pictures, diagrams and proof | asked for it | | | yes, own request |
+| Asked for simpler words, equal tables, the real problem and an explanation for a child | asked for it | | | yes, own request |
 | Rules for the code ([CLAUDE.md](../CLAUDE.md)) | chose them | added the part about this project | | yes, own choice |
 | Rule: be open about who did what | set it | | | yes, own rule |
 | Which commands and tools to add | | chose them | | not yet |

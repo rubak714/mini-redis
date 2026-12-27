@@ -1,5 +1,11 @@
 # Changelog
 
+## 27 December 2026
+
+- Added: the ticket shop, an experiment about selling the same thing twice.
+- Changed: the README uses simpler words, tables of the same width, and explains the project to a 10-year-old.
+- Fixed: the badges are files of this repository and always load.
+
 ## 1.1.0, 26 December 2026
 
 - Added: sets, sorted sets, transactions with `WATCH`, `RENAME`, `LTRIM`, `SPOP`. Now 80 commands.

@@ -26,7 +26,11 @@ def anchors(page: Path) -> set[str]:
 
 @pytest.mark.parametrize("page", PAGES, ids=lambda page: page.relative_to(ROOT).as_posix())
 def test_links_and_pictures_lead_somewhere(page):
-    for target in re.findall(r"\]\((?!https?:)([^)]+)\)", page.read_text(encoding="utf-8")):
+    text = page.read_text(encoding="utf-8")
+    links = re.findall(r"\]\(([^)]+)\)", text) + re.findall(r'href="([^"]+)"', text)
+    for target in links:
+        if target.startswith(("http:", "https:")):
+            continue
         path, _, anchor = target.partition("#")
         destination = page.parent / path if path else page
         assert destination.exists(), target
@@ -37,7 +41,7 @@ def test_links_and_pictures_lead_somewhere(page):
 def test_readme_lists_exactly_the_commands_that_exist():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     table = readme.split("<!-- commands:start -->")[1].split("<!-- commands:end -->")[0]
-    listed = re.findall(r"`([A-Z]+)`", table)
+    listed = re.findall(r"<code>([A-Z]+)</code>", table)
     assert sorted(listed) == sorted(name.decode() for name in COMMANDS)
     assert f"![{len(COMMANDS)} commands]" in readme
 
@@ -45,3 +49,8 @@ def test_readme_lists_exactly_the_commands_that_exist():
 def test_badges_are_up_to_date():
     for name, content in BADGES.items():
         assert (FOLDER / f"{name}.svg").read_text(encoding="utf-8") == badge(*content), name
+
+
+def test_all_tables_in_the_readme_have_the_same_columns():
+    tables = (ROOT / "README.md").read_text(encoding="utf-8").split("<table>")[1:]
+    assert len({tuple(re.findall(r'<th width="(\d+)"', table)) for table in tables}) == 1
