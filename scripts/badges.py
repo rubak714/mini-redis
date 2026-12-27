@@ -21,9 +21,14 @@ BADGES = {
 }
 
 
+def width_of(text: str) -> int:
+    """About as wide as the text is in Verdana, size 12."""
+    return round(sum(11 if c in "mwMW" else 4 if c in "il.,: I" else 7.4 for c in text))
+
+
 def badge(label: str, value: str, color: str) -> str:
     """Fixed text lengths keep the text inside its box, whatever font the reader has."""
-    left, right = 7 * len(label), 7 * len(value)
+    left, right = width_of(label), width_of(value)
     split, width = left + 16, left + right + 32
     text = f"{escape(label)}: {escape(value)}"
     return (
