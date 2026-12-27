@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 
 from miniredis.commands import COMMANDS
+from scripts.badges import BADGES, FOLDER, badge
 
 ROOT = Path(__file__).resolve().parent.parent
 PAGES = [
@@ -38,4 +39,9 @@ def test_readme_lists_exactly_the_commands_that_exist():
     table = readme.split("<!-- commands:start -->")[1].split("<!-- commands:end -->")[0]
     listed = re.findall(r"`([A-Z]+)`", table)
     assert sorted(listed) == sorted(name.decode() for name in COMMANDS)
-    assert f"commands-{len(COMMANDS)}-" in readme
+    assert f"![{len(COMMANDS)} commands]" in readme
+
+
+def test_badges_are_up_to_date():
+    for name, content in BADGES.items():
+        assert (FOLDER / f"{name}.svg").read_text(encoding="utf-8") == badge(*content), name

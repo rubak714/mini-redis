@@ -4,13 +4,12 @@
 Python. The official `redis-cli` connects to it, it survives `kill -9`, and there is nothing to install.
 
 [![Tests](https://github.com/rubak714/mini-redis/actions/workflows/test.yml/badge.svg)](https://github.com/rubak714/mini-redis/actions/workflows/test.yml)
-![Python 3.12 to 3.14](https://img.shields.io/badge/python-3.12%20to%203.14-3776AB?logo=python&logoColor=white)
-![Redis protocol RESP2](https://img.shields.io/badge/protocol-RESP2-DC382D?logo=redis&logoColor=white)
-![80 commands](https://img.shields.io/badge/commands-80-6D28D9)
-![No dependencies](https://img.shields.io/badge/dependencies-0-0F766E)
-![Linux, Windows, macOS](https://img.shields.io/badge/tested%20on-Linux%20%7C%20Windows%20%7C%20macOS-D97706)
-![More than 120 tests](https://img.shields.io/badge/tests-120%2B%20passing-0aac23)
-[![License: MIT](https://img.shields.io/badge/license-MIT-BE185D)](LICENSE)
+![Python 3.12 to 3.14](docs/badges/python.svg)
+![Protocol: Redis RESP2](docs/badges/protocol.svg)
+![80 commands](docs/badges/commands.svg)
+![Nothing to install](docs/badges/dependencies.svg)
+![Tested on Linux, Windows and macOS](docs/badges/systems.svg)
+[![License: MIT](docs/badges/license.svg)](LICENSE)
 
 ![Live dashboard of the server while a small demo shop is running](docs/screenshots/dashboard.png)
 
