@@ -80,5 +80,5 @@ The guidelines above come from [andrej-karpathy-skills](https://github.com/multi
 - When adding a command, add it to `tests/test_conformance.py` and to the list in the README. The official
   server decides what is correct.
 - After a change to the number of commands, run `python -m scripts.badges`.
-- README tables are HTML with three columns of 200, 310 and 310 pixels, so that they look alike.
+- README tables are HTML with three columns of 180, 330 and 330 pixels, the same in all my projects.
 - Never write that Rubaiya ran, tested or reviewed something unless Rubaiya said so.

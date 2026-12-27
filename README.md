@@ -22,7 +22,7 @@ Many people use a website at the same moment. The website must be fast, and it m
 anything. That is harder than it sounds:
 
 <table>
-<tr><th width="200" align="left">The problem</th><th width="310" align="left">Who has it</th><th width="310" align="left">What this project shows</th></tr>
+<tr><th width="180" align="left">The problem</th><th width="330" align="left">Who has it</th><th width="330" align="left">What this project shows</th></tr>
 <tr>
 <td><b>The same thing is sold twice</b></td>
 <td>Ticket sites, shops, hotels and doctors with online booking</td>
@@ -76,7 +76,7 @@ It understands 80 commands. Here is what each group is good for:
 
 <!-- commands:start -->
 <table>
-<tr><th width="200" align="left">Group</th><th width="310" align="left">Good for</th><th width="310" align="left">Commands</th></tr>
+<tr><th width="180" align="left">Group</th><th width="330" align="left">Good for</th><th width="330" align="left">Commands</th></tr>
 <tr>
 <td><b>Strings</b></td>
 <td>One value with a name, for example a saved page or a counter</td>
@@ -143,7 +143,7 @@ Follow the numbers in the picture. They show the way of one `SET`, from the ques
 There were several ways to build this. Every choice has a good side and a price:
 
 <table>
-<tr><th width="200" align="left">What was chosen</th><th width="310" align="left">Why</th><th width="310" align="left">The price</th></tr>
+<tr><th width="180" align="left">What was chosen</th><th width="330" align="left">Why</th><th width="330" align="left">The price</th></tr>
 <tr>
 <td><a href="docs/decisions/0001-one-thread.md">One helper for everybody</a></td>
 <td>Nobody can disturb a command in the middle</td>
@@ -179,7 +179,7 @@ Want to go deeper? The [architecture](docs/ARCHITECTURE.md) has more diagrams, a
 Every number here comes from a test that anybody can run again:
 
 <table>
-<tr><th width="200" align="left">Question</th><th width="310" align="left">Result</th><th width="310" align="left">What it means</th></tr>
+<tr><th width="180" align="left">Question</th><th width="330" align="left">Result</th><th width="330" align="left">What it means</th></tr>
 <tr>
 <td><b>Does it answer like the real Redis?</b></td>
 <td>Yes, for about 80,000 random commands</td>
@@ -222,7 +222,7 @@ Claude measured this on a cloud computer with 4 cores. Other computers give othe
 Not everything worked at once. These mistakes taught the most:
 
 <table>
-<tr><th width="200" align="left">What went wrong</th><th width="310" align="left">How it was found</th><th width="310" align="left">What changed</th></tr>
+<tr><th width="180" align="left">What went wrong</th><th width="330" align="left">How it was found</th><th width="330" align="left">What changed</th></tr>
 <tr>
 <td><a href="docs/defects/01-the-key-that-died-too-early.md">A note was forgotten in the middle of a command</a></td>
 <td>By asking: "What if the time is over right here?"</td>
@@ -248,7 +248,7 @@ cut was not tested. Please don't keep important data in it. Here is the [full li
 The server itself needs only Python. The other tools check it:
 
 <table>
-<tr><th width="200" align="left">Tool</th><th width="310" align="left">Its job here</th><th width="310" align="left">Why this one</th></tr>
+<tr><th width="180" align="left">Tool</th><th width="330" align="left">Its job here</th><th width="330" align="left">Why this one</th></tr>
 <tr>
 <td><a href="https://docs.python.org/3/library/asyncio.html">Python asyncio</a></td>
 <td>Talks to many clients at the same time</td>
@@ -317,7 +317,7 @@ uv run python -m experiments.last_tickets
 These settings go behind `python -m miniredis`:
 
 <table>
-<tr><th width="200" align="left">Setting</th><th width="310" align="left">Without it</th><th width="310" align="left">What it does</th></tr>
+<tr><th width="180" align="left">Setting</th><th width="330" align="left">Without it</th><th width="330" align="left">What it does</th></tr>
 <tr>
 <td><code>--host</code></td>
 <td><code>127.0.0.1</code></td>
@@ -401,7 +401,7 @@ I am Rubaiya. I live in Germany, and I am looking for a junior role in AI, machi
 to be open about who did what:
 
 <table>
-<tr><th width="200" align="left">Part</th><th width="310" align="left">Rubaiya</th><th width="310" align="left">Claude</th></tr>
+<tr><th width="180" align="left">Part</th><th width="330" align="left">Rubaiya</th><th width="330" align="left">Claude</th></tr>
 <tr>
 <td><b>Idea and rules</b></td>
 <td>Chose the project, asked for more than the basic version, and set the rule to be honest here</td>
