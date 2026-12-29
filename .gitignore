@@ -6,3 +6,4 @@ dist/
 *.aof
 *.aof.tmp
 .env
+MY_GUIDE.md
